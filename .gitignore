@@ -1,0 +1,32 @@
+# Dépendances
+node_modules/
+
+# Build / sortie Vite
+app/dist/
+dist/
+
+# Environnement local
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Éditeurs / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# Capacitor / natif
+app/android/.gradle/
+app/android/app/build/
+app/android/local.properties
+app/ios/App/Pods/
+app/ios/App/App.xcworkspace/xcuserdata/
+app/ios/App/App.xcodeproj/xcuserdata/
