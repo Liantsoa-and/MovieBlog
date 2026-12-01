@@ -1,0 +1,8 @@
+{
+  "name": "movieblog",
+  "app_id": "",
+  "type": "vue-vite",
+  "integrations": {
+    "capacitor": {}
+  }
+}

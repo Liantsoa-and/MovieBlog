@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MovieBlog</string>
+    <string name="title_activity_main">MovieBlog</string>
+    <string name="package_name">com.movieblog.app</string>
+    <string name="custom_url_scheme">com.movieblog.app</string>
+</resources>
