@@ -43,7 +43,7 @@
 
           <p class="register-text">
             Pas encore de compte ?
-            <a href="#">S'inscrire</a>
+            <a href="/register">S'inscrire</a>
           </p>
         </div>
 
