@@ -1,0 +1,20 @@
+
+import type { Timestamp } from 'firebase/firestore';
+
+// Profil public d'un utilisateur
+export interface UserProfile {
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  createdAt: Timestamp;
+}
+
+// Document de réservation d'un username
+export interface UsernameReservation {
+  uid: string;
+}
+
+// Profil utilisé dans les résultats de recherche
+export interface UserSearchResult extends UserProfile {
+  uid: string;
+}

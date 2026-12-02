@@ -1,3 +1,4 @@
+
 <template>
     <ion-page>
         <ion-content :fullscreen="true" class="search-content">
@@ -9,35 +10,64 @@
                     <p>Retrouve les passionnés de cinéma.</p>
                 </header>
 
-
                 <div class="search-box">
                     <span class="search-icon">⌕</span>
 
-                    <input v-model="searchQuery" type="text" placeholder="Rechercher un utilisateur..." />
+                    <input
+                        v-model="searchQuery"
+                        type="text"
+                        placeholder="Rechercher un utilisateur..."
+                        autocomplete="off"
+                    />
 
-                    <button v-if="searchQuery" class="clear-button" @click="searchQuery = ''"
-                        aria-label="Effacer la recherche">
+                    <button
+                        v-if="searchQuery"
+                        class="clear-button"
+                        @click="searchQuery = ''"
+                        aria-label="Effacer la recherche"
+                    >
                         ×
                     </button>
                 </div>
 
-
-
                 <div class="search-results">
+
                     <p class="results-title">
-                        {{ searchQuery ? 'Résultats' : 'Suggestions' }}
+                        {{ searchQuery.trim() ? 'Résultats' : 'Suggestions' }}
                     </p>
 
-                    <UserResultCard v-for="user in filteredUsers" :key="user.id" :name="user.name"
-                        :username="user.username" :avatar="user.avatar" />
+                    <p v-if="!searchQuery.trim()" class="search-hint">
+                        Saisis un nom d'utilisateur pour commencer ta recherche.
+                    </p>
 
-                    <div v-if="filteredUsers.length === 0" class="empty-results">
-                        <span>⌕</span>
-                        <h3>Aucun utilisateur trouvé</h3>
-                        <p>Essaie avec un autre nom d'utilisateur.</p>
-                    </div>
+                    <p v-else-if="isLoading" class="search-hint">
+                        Recherche en cours...
+                    </p>
+
+                    <p v-else-if="errorMessage" class="search-hint error-message">
+                        {{ errorMessage }}
+                    </p>
+
+                    <template v-else>
+                        <UserResultCard
+                            v-for="user in filteredUsers"
+                            :key="user.uid"
+                            :name="user.displayName"
+                            :username="user.username"
+                            :avatar="user.avatarUrl"
+                        />
+
+                        <div
+                            v-if="filteredUsers.length === 0"
+                            class="empty-results"
+                        >
+                            <span>⌕</span>
+                            <h3>Aucun utilisateur trouvé</h3>
+                            <p>Essaie avec un autre nom d'utilisateur.</p>
+                        </div>
+                    </template>
+
                 </div>
-
 
             </div>
 
@@ -49,56 +79,83 @@
 
 <script setup lang="ts">
 import { IonPage, IonContent } from '@ionic/vue';
-import BottomNavigation from '@/components/layout/BottomNavigation.vue';
+import { ref, watch, onBeforeUnmount } from 'vue';
 
-import { ref } from 'vue';
+import BottomNavigation from '@/components/layout/BottomNavigation.vue';
 import UserResultCard from '@/components/UserResultCard.vue';
 
-const users = ref([
-    {
-        id: 1,
-        name: 'Alex Martin',
-        username: 'alexmartin',
-        avatar: 'https://i.pravatar.cc/100?img=12'
-    },
-    {
-        id: 2,
-        name: 'Sarah Johnson',
-        username: 'sarahjohnson',
-        avatar: 'https://i.pravatar.cc/100?img=47'
-    },
-    {
-        id: 3,
-        name: 'Lucas Bernard',
-        username: 'lucasbernard',
-        avatar: 'https://i.pravatar.cc/100?img=11'
-    },
-    {
-        id: 4,
-        name: 'Emma Wilson',
-        username: 'emmawilson',
-        avatar: 'https://i.pravatar.cc/100?img=44'
-    },
-    {
-        id: 5,
-        name: 'Michael Brown',
-        username: 'michaelbrown',
-        avatar: 'https://i.pravatar.cc/100?img=13'
-    }
-]);
+import { searchUsers } from '@/services/userService';
+import { useAuth } from '@/composables/useAuth';
 
-import { computed } from 'vue';
+const { currentUser } = useAuth();
 
 const searchQuery = ref('');
+const filteredUsers = ref<Awaited<ReturnType<typeof searchUsers>>>([]);
 
-const filteredUsers = computed(() => {
-    return users.value.filter(user =>
-        user.username
-            .toLowerCase()
-            .includes(searchQuery.value.toLowerCase())
-    );
+const isLoading = ref(false);
+const errorMessage = ref('');
+
+let searchTimeout: ReturnType<typeof setTimeout> | undefined;
+let requestNumber = 0;
+
+watch([searchQuery, currentUser], ([newSearchQuery]) => {
+    // Annule la recherche précédente si elle est encore programmée
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+
+    const term = newSearchQuery.trim();
+
+    // Invalide les anciennes requêtes
+    requestNumber++;
+
+    if (!term) {
+        filteredUsers.value = [];
+        isLoading.value = false;
+        errorMessage.value = '';
+        return;
+    }
+
+    isLoading.value = true;
+    errorMessage.value = '';
+
+    const currentRequest = requestNumber;
+
+    // Attend 300 ms après la dernière frappe avant de lancer la recherche
+    searchTimeout = setTimeout(async () => {
+        try {
+            const results = await searchUsers(
+                term,
+                currentUser.value?.uid
+            );
+
+            // Ignore les réponses d'anciennes recherches
+            if (currentRequest === requestNumber) {
+                filteredUsers.value = results;
+            }
+
+        } catch (error) {
+            console.error('Erreur lors de la recherche :', error);
+
+            if (currentRequest === requestNumber) {
+                errorMessage.value =
+                    'Impossible de charger les utilisateurs. Vérifie ta connexion et réessaie.';
+                filteredUsers.value = [];
+            }
+
+        } finally {
+            if (currentRequest === requestNumber) {
+                isLoading.value = false;
+            }
+        }
+    }, 300);
 });
 
+onBeforeUnmount(() => {
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+});
 </script>
 
 <style scoped>
@@ -145,6 +202,7 @@ const filteredUsers = computed(() => {
     width: 100%;
     background: transparent;
     border: none;
+    outline: none;
     color: var(--color-text);
     font-size: 14px;
 }
@@ -159,6 +217,15 @@ const filteredUsers = computed(() => {
     font-size: 14px;
     font-weight: 600;
     color: var(--color-text-secondary);
+}
+
+.search-hint {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+.error-message {
+    color: var(--ion-color-danger);
 }
 
 .empty-results {
@@ -184,16 +251,15 @@ const filteredUsers = computed(() => {
 }
 
 .clear-button {
-  background: transparent;
-  border: none;
-  color: var(--color-text-secondary);
-  font-size: 23px;
-  line-height: 1;
-  padding: 4px;
+    background: transparent;
+    border: none;
+    color: var(--color-text-secondary);
+    font-size: 23px;
+    line-height: 1;
+    padding: 4px;
 }
 
 .clear-button:hover {
-  color: var(--color-text);
+    color: var(--color-text);
 }
-
 </style>

@@ -3,16 +3,23 @@
   <article class="user-result-card">
 
     <div class="user-info">
+
       <img
+        v-if="avatar"
         :src="avatar"
         :alt="'Photo de profil de ' + name"
         class="user-avatar"
       />
 
+      <div v-else class="user-avatar avatar-placeholder">
+        {{ name.charAt(0).toUpperCase() }}
+      </div>
+
       <div class="user-details">
         <h3>{{ name }}</h3>
         <span>@{{ username }}</span>
       </div>
+
     </div>
 
     <span class="user-arrow">›</span>
@@ -24,10 +31,9 @@
 defineProps<{
   name: string;
   username: string;
-  avatar: string;
+  avatar: string | null;
 }>();
 </script>
-
 
 <style scoped>
 .user-result-card {
@@ -49,7 +55,6 @@ defineProps<{
   background: var(--color-surface-hover);
 }
 
-/* Informations utilisateur */
 .user-info {
   display: flex;
   align-items: center;
@@ -62,6 +67,16 @@ defineProps<{
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid rgba(229, 9, 20, 0.4);
+}
+
+.avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .user-details h3 {
@@ -77,7 +92,6 @@ defineProps<{
   color: var(--color-text-secondary);
 }
 
-/* Indicateur */
 .user-arrow {
   font-size: 27px;
   color: var(--color-text-muted);
