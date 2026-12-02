@@ -1,5 +1,7 @@
 import { IonicVue } from '@ionic/vue';
 import { createApp } from 'vue';
+import './styles/variables.css';
+import './styles/global.css';
 
 import App from './App.vue';
 import router from './router';

@@ -5,6 +5,7 @@ import RegisterPage from '@/views/RegisterPage.vue';
 
 import HomePage from '@/views/HomePage.vue';
 import LoginPage from '@/views/LoginPage.vue';
+import SearchPage from '@/views/SearchPage.vue';
 
 const routes: RouteRecordRaw[] = [
   {
@@ -25,6 +26,11 @@ const routes: RouteRecordRaw[] = [
   path: '/register',
   name: 'Register',
   component: RegisterPage,
+},
+{
+  path: '/search',
+  name: 'Search',
+  component: SearchPage,
 },
 ];
 

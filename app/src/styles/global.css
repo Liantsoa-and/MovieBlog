@@ -1,0 +1,54 @@
+
+/* Réinitialisation des styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Configuration générale */
+html,
+body,
+#app {
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--color-background);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+/* Images */
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* Liens */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Boutons */
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Champs de saisie */
+input,
+textarea,
+select {
+  font-family: inherit;
+  outline: none;
+}
+
+/* Conteneur principal */
+#app {
+  min-height: 100vh;
+  background-color: var(--color-background);
+}
