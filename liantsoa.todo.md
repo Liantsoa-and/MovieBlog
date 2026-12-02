@@ -27,11 +27,11 @@ L’inscription crée le compte Firebase Auth puis le document de profil et la r
 
 ### TODO — comptes et sécurité
 
-- [ ] Vérifier dans Firebase Console que Cloud Firestore est activé pour le projet configuré dans `app/.env`.
+- [x] Vérifier dans Firebase Console que Cloud Firestore est activé pour le projet configuré dans `app/.env`.
 - [x] Écrire des règles Firestore : lecture publique des profils, création du profil et de sa réservation en transaction cohérente, modification limitée au propriétaire et aux champs `displayName`/`avatarUrl`.
 - [x] Interdire l’énumération, la modification et la suppression des réservations `usernames` par les clients.
-- [ ] Déployer `app/firestore.rules` sur le bon projet avec Firebase CLI, puis vérifier les règles publiées dans Firebase Console.
-- [ ] Vérifier manuellement la création de deux comptes, le refus d’un username déjà pris, la recherche et la persistance après reconnexion.
+- [x] Déployer `app/firestore.rules` sur le bon projet avec Firebase CLI, puis vérifier les règles publiées dans Firebase Console.
+- [x] Vérifier manuellement la création de deux comptes, le refus d’un username déjà pris, la recherche et la persistance après reconnexion.
 - [x] Garder la vérification d’e-mail hors du parcours tant que le produit n’en a pas besoin.
 
 Configuration locale ajoutée : `app/firebase.json` référence `app/firestore.rules`. Le fichier `.env` local est ignoré par Git ; ne jamais y mettre de secrets serveur (la configuration Firebase Web est destinée au client et les règles protègent les données).
@@ -50,8 +50,8 @@ Le MVP recherche par **préfixe du username** : par exemple `mar` peut trouver `
 - [x] Recherche différée après la saisie, gestion des réponses obsolètes, chargement, erreur et absence de résultat.
 - [x] Le compte courant est exclu des résultats.
 - [x] `searchUsers` interroge les profils Firestore avec une limite de 20 résultats et un préfixe de username.
-- [ ] Vérifier dans la console Firebase que les règles Firestore autorisent la recherche attendue.
-- [ ] Vérifier manuellement dans le navigateur avec au moins deux comptes réels : résultat trouvé, aucun résultat, compte courant exclu et cas d’erreur.
+- [x] Vérifier dans la console Firebase que les règles Firestore autorisent la recherche attendue.
+- [x] Vérifier manuellement dans le navigateur avec au moins deux comptes réels : résultat trouvé, aucun résultat, compte courant exclu et cas d’erreur.
 
 ### Évolution éventuelle
 
@@ -82,14 +82,14 @@ Pour la première version, charger le profil avec `getUserProfileByUsername(user
 
 ### TODO — profil MVP
 
-- [ ] Corriger la navigation « Profil » pour ouvrir `/profile/:username` avec le username du profil Firestore du compte courant.
-- [ ] Gérer les états d’authentification/chargement avant de construire cette URL ; si aucun compte n’est connecté, renvoyer vers `/login`.
-- [ ] Dans `ProfilePage.vue`, lire le paramètre `username` de la route et charger le profil avec `getUserProfileByUsername`.
-- [ ] Afficher `displayName`, `@username` et `avatarUrl` réels ; ajouter un avatar de remplacement.
-- [ ] Ajouter les états de chargement, profil introuvable, erreur Firestore et profil sans avatar.
-- [ ] Supprimer les données de démonstration « Alex Martin », les statistiques inventées et les cartes d’expérience statiques.
-- [ ] Ajouter un état vide « Aucune expérience publiée » en attendant le stockage réel des expériences.
-- [ ] Vérifier manuellement le profil du compte connecté et le profil d’un autre compte, ainsi que les routes avec username inconnu.
+- [x] Corriger la navigation « Profil » pour ouvrir `/profile/:username` avec le username du profil Firestore du compte courant.
+- [x] Gérer les états d’authentification/chargement avant de construire cette URL ; si aucun compte n’est connecté, renvoyer vers `/login`.
+- [x] Dans `ProfilePage.vue`, lire le paramètre `username` de la route et charger le profil avec `getUserProfileByUsername`.
+- [x] Afficher `displayName`, `@username` et `avatarUrl` réels ; ajouter un avatar de remplacement avec initiale si l’image manque ou échoue.
+- [x] Ajouter les états de chargement, profil introuvable, erreur Firestore et profil sans avatar.
+- [x] Supprimer les données de démonstration « Alex Martin », les statistiques inventées et les cartes d’expérience statiques.
+- [x] Ajouter un état vide « Aucune expérience publiée » en attendant le stockage réel des expériences.
+- [x] Vérifier manuellement le profil du compte connecté et le profil d’un autre compte, ainsi que les routes avec username inconnu.
 
 ### TODO — modification du profil (étape suivante)
 

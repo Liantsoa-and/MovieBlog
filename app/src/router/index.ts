@@ -8,6 +8,7 @@ import LoginPage from '@/views/LoginPage.vue';
 import SearchPage from '@/views/SearchPage.vue';
 import ProfilePage from '@/views/ProfilePage.vue';
 import PublishPage from '@/views/PublishPage.vue';
+import { auth } from '@/services/firebase';
 
 const routes: RouteRecordRaw[] = [
   {
@@ -33,6 +34,15 @@ const routes: RouteRecordRaw[] = [
   path: '/search',
   name: 'Search',
   component: SearchPage,
+},
+{
+  path: '/profile',
+  name: 'MyProfile',
+  component: ProfilePage,
+  beforeEnter: async () => {
+    await auth.authStateReady();
+    return auth.currentUser ? true : { name: 'Login' };
+  },
 },
 {
   path: '/profile/:username',

@@ -1,67 +1,48 @@
-
 <template>
   <ion-page>
     <ion-content :fullscreen="true" class="profile-content">
-      <div class="profile-container">
+      <main class="profile-container">
+        <div v-if="isLoading" class="profile-state" role="status">
+          Chargement du profil...
+        </div>
 
-        <!-- En-tête du profil -->
-        <header class="profile-header">
-          <img
-            src="https://i.pravatar.cc/150?img=12"
-            alt="Photo de profil"
-            class="profile-avatar"
-          />
+        <div v-else-if="errorMessage" class="profile-state error-message" role="alert">
+          <h1>Profil indisponible</h1>
+          <p>{{ errorMessage }}</p>
+        </div>
 
-          <h1>Alex Martin</h1>
-          <span class="profile-username">@alexmartin</span>
+        <div v-else-if="!profile" class="profile-state">
+          <h1>Profil introuvable</h1>
+          <p>Ce profil n’existe pas ou n’est plus disponible.</p>
+        </div>
 
-          <p class="profile-bio">
-            Passionné de cinéma 🎬
-            Toujours à la recherche du prochain chef-d'œuvre.
-          </p>
-
-          <!-- Statistiques -->
-          <div class="profile-stats">
-            <div class="stat-item">
-              <strong>24</strong>
-              <span>Expériences</span>
+        <template v-else>
+          <header class="profile-header">
+            <div class="profile-avatar" aria-label="Avatar">
+              <img
+                v-if="profile.avatarUrl && !avatarFailed"
+                :src="profile.avatarUrl"
+                :alt="`Avatar de ${profile.displayName}`"
+                @error="avatarFailed = true"
+              />
+              <span v-else aria-hidden="true">{{ avatarInitial }}</span>
             </div>
 
-            <div class="stat-item">
-              <strong>1.2k</strong>
-              <span>Abonnés</span>
+            <p v-if="isOwner" class="profile-eyebrow">Mon profil</p>
+            <h1>{{ profile.displayName }}</h1>
+            <span class="profile-username">@{{ profile.username }}</span>
+          </header>
+
+          <section class="profile-experiences" aria-labelledby="experiences-title">
+            <h2 id="experiences-title">Expériences</h2>
+            <div class="empty-experiences">
+              <span class="empty-icon" aria-hidden="true">🎬</span>
+              <h3>Aucune expérience publiée</h3>
+              <p>Les expériences de cinéma apparaîtront ici.</p>
             </div>
-
-            <div class="stat-item">
-              <strong>180</strong>
-              <span>Abonnements</span>
-            </div>
-          </div>
-
-          <button class="follow-button">
-            Suivre
-          </button>
-        </header>
-
-        <!-- Liste des expériences -->
-        <section class="profile-experiences">
-          <h2>Ses expériences</h2>
-
-          <ExperienceCard
-            v-for="experience in experiences"
-            :key="experience.id"
-            :author="experience.author"
-            :avatar="experience.avatar"
-            :date="experience.date"
-            :movie="experience.movie"
-            :poster="experience.poster"
-            :year="experience.year"
-            :rating="experience.rating"
-            :description="experience.description"
-          />
-        </section>
-
-      </div>
+          </section>
+        </template>
+      </main>
     </ion-content>
 
     <BottomNavigation />
@@ -69,45 +50,75 @@
 </template>
 
 <script setup lang="ts">
-import { IonPage, IonContent } from '@ionic/vue';
-import BottomNavigation from '@/components/layout/BottomNavigation.vue';
-import ExperienceCard from '@/components/ExperienceCard.vue';
+import { computed, ref, watch } from 'vue';
+import { IonContent, IonPage } from '@ionic/vue';
+import { useRoute, useRouter } from 'vue-router';
 
-const experiences = [
-  {
-    id: 1,
-    author: 'Alex Martin',
-    avatar: 'https://i.pravatar.cc/100?img=12',
-    date: 'Il y a 2 jours',
-    movie: 'Oppenheimer',
-    poster: 'https://image.tmdb.org/t/p/w500/ptpr0kGAckfQkJeJIt8st5dglvd.jpg',
-    year: 2023,
-    rating: 4.5,
-    description: 'Un film impressionnant. La réalisation et la musique créent une expérience intense du début à la fin.'
+import BottomNavigation from '@/components/layout/BottomNavigation.vue';
+import { useAuth } from '@/composables/useAuth';
+import { getUserProfileByUid, getUserProfileByUsername } from '@/services/userService';
+import type { UserSearchResult } from '@/types/user';
+
+const route = useRoute();
+const router = useRouter();
+const { currentUser } = useAuth();
+
+const profile = ref<UserSearchResult | null>(null);
+const isLoading = ref(true);
+const errorMessage = ref('');
+const avatarFailed = ref(false);
+
+const isOwner = computed(() =>
+  Boolean(profile.value && currentUser.value?.uid === profile.value.uid)
+);
+
+const avatarInitial = computed(() =>
+  profile.value?.displayName.trim().charAt(0).toLocaleUpperCase() || '?'
+);
+
+let requestId = 0;
+
+watch(
+  [() => route.params.username, currentUser],
+  async ([username]) => {
+    const currentRequest = ++requestId;
+    isLoading.value = true;
+    errorMessage.value = '';
+    profile.value = null;
+    avatarFailed.value = false;
+
+    try {
+      const routeUsername = Array.isArray(username) ? username[0] : username;
+      const loadedProfile = routeUsername
+        ? await getUserProfileByUsername(routeUsername)
+        : currentUser.value
+          ? await getUserProfileByUid(currentUser.value.uid)
+          : null;
+
+      if (currentRequest === requestId) {
+        profile.value = loadedProfile;
+
+        if (!routeUsername && loadedProfile) {
+          void router.replace({
+            name: 'Profile',
+            params: { username: loadedProfile.username },
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Erreur lors du chargement du profil :', error);
+      if (currentRequest === requestId) {
+        errorMessage.value =
+          'Impossible de charger ce profil. Vérifie ta connexion et réessaie.';
+      }
+    } finally {
+      if (currentRequest === requestId) {
+        isLoading.value = false;
+      }
+    }
   },
-  {
-    id: 2,
-    author: 'Alex Martin',
-    avatar: 'https://i.pravatar.cc/100?img=12',
-    date: 'Il y a 5 jours',
-    movie: 'Interstellar',
-    poster: 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
-    year: 2014,
-    rating: 5,
-    description: 'Une œuvre magnifique qui mélange science-fiction, émotions et réflexion sur le temps.'
-  },
-  {
-    id: 3,
-    author: 'Alex Martin',
-    avatar: 'https://i.pravatar.cc/100?img=12',
-    date: 'Il y a une semaine',
-    movie: 'Inception',
-    poster: 'https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg',
-    year: 2010,
-    rating: 4.8,
-    description: 'Un scénario intelligent et une mise en scène exceptionnelle. Un film qui mérite plusieurs visionnages.'
-  }
-];
+  { immediate: true }
+);
 </script>
 
 <style scoped>
@@ -116,101 +127,107 @@ const experiences = [
 }
 
 .profile-container {
-  padding: 30px 18px 110px;
+  max-width: 620px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 32px 18px 110px;
 }
 
-/* En-tête du profil */
 .profile-header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
-  padding-bottom: 30px;
+  padding: 12px 0 30px;
   border-bottom: 1px solid var(--color-border);
+  text-align: center;
 }
 
 .profile-avatar {
-  width: 105px;
-  height: 105px;
-  border-radius: 50%;
-  object-fit: cover;
+  display: grid;
+  width: 108px;
+  height: 108px;
+  place-items: center;
+  overflow: hidden;
   border: 3px solid var(--color-primary);
-  padding: 3px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 40px;
+  font-weight: 700;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-eyebrow {
+  margin-top: 18px;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .profile-header h1 {
   margin-top: 16px;
-  font-size: 23px;
-  font-weight: 700;
   color: var(--color-text);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.profile-eyebrow + h1 {
+  margin-top: 6px;
 }
 
 .profile-username {
-  margin-top: 4px;
-  font-size: 13px;
+  margin-top: 5px;
   color: var(--color-text-secondary);
-}
-
-.profile-bio {
-  max-width: 280px;
-  margin-top: 16px;
   font-size: 14px;
-  line-height: 1.6;
-  color: var(--color-text-secondary);
 }
 
-/* Statistiques */
-.profile-stats {
-  display: flex;
-  justify-content: space-around;
-  width: 100%;
-  margin-top: 25px;
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.stat-item strong {
-  font-size: 19px;
-  color: var(--color-text);
-}
-
-.stat-item span {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-
-/* Bouton suivre */
-.follow-button {
-  width: 100%;
-  max-width: 250px;
-  margin-top: 25px;
-  padding: 13px;
-  background: var(--color-primary);
-  color: white;
-  border: none;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  transition: background 0.2s ease;
-}
-
-.follow-button:hover {
-  background: var(--color-primary-hover);
-}
-
-/* Expériences */
 .profile-experiences {
   margin-top: 28px;
 }
 
 .profile-experiences h2 {
-  margin-bottom: 18px;
-  font-size: 18px;
-  font-weight: 700;
   color: var(--color-text);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.empty-experiences,
+.profile-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 42px 18px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.empty-icon {
+  margin-bottom: 12px;
+  font-size: 32px;
+}
+
+.empty-experiences h3,
+.profile-state h1 {
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.empty-experiences p,
+.profile-state p {
+  margin-top: 7px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.error-message {
+  color: #ffb4b4;
 }
 </style>

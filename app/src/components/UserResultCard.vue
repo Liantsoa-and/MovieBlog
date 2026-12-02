@@ -1,6 +1,9 @@
 
 <template>
-  <article class="user-result-card">
+  <RouterLink
+    :to="{ name: 'Profile', params: { username } }"
+    class="user-result-card"
+  >
 
     <div class="user-info">
 
@@ -24,10 +27,12 @@
 
     <span class="user-arrow">›</span>
 
-  </article>
+  </RouterLink>
 </template>
 
 <script setup lang="ts">
+import { RouterLink } from 'vue-router';
+
 defineProps<{
   name: string;
   username: string;
