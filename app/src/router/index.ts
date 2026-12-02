@@ -7,6 +7,7 @@ import HomePage from '@/views/HomePage.vue';
 import LoginPage from '@/views/LoginPage.vue';
 import SearchPage from '@/views/SearchPage.vue';
 import ProfilePage from '@/views/ProfilePage.vue';
+import PublishPage from '@/views/PublishPage.vue';
 
 const routes: RouteRecordRaw[] = [
   {
@@ -37,6 +38,11 @@ const routes: RouteRecordRaw[] = [
   path: '/profile/:username',
   name: 'Profile',
   component: ProfilePage,
+},
+{
+  path: '/publish',
+  name: 'Publish',
+  component: PublishPage,
 },
 ];
 
