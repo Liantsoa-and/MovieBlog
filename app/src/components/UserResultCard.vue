@@ -1,0 +1,85 @@
+
+<template>
+  <article class="user-result-card">
+
+    <div class="user-info">
+      <img
+        :src="avatar"
+        :alt="'Photo de profil de ' + name"
+        class="user-avatar"
+      />
+
+      <div class="user-details">
+        <h3>{{ name }}</h3>
+        <span>@{{ username }}</span>
+      </div>
+    </div>
+
+    <span class="user-arrow">›</span>
+
+  </article>
+</template>
+
+<script setup lang="ts">
+defineProps<{
+  name: string;
+  username: string;
+  avatar: string;
+}>();
+</script>
+
+
+<style scoped>
+.user-result-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 14px;
+  margin-bottom: 10px;
+
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+
+  transition: background 0.2s ease;
+}
+
+.user-result-card:hover {
+  background: var(--color-surface-hover);
+}
+
+/* Informations utilisateur */
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.user-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(229, 9, 20, 0.4);
+}
+
+.user-details h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.user-details span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* Indicateur */
+.user-arrow {
+  font-size: 27px;
+  color: var(--color-text-muted);
+}
+</style>
