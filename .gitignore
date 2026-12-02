@@ -16,3 +16,7 @@ app/android/app/google-services.json
 .DS_Store
 Thumbs.db
 *.log
+
+
+# Todo perso
+*.todo
