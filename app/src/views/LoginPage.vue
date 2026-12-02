@@ -37,8 +37,8 @@
             {{ errorMessage }}
           </p>
 
-          <ion-button expand="block" class="login-button" @click="handleLogin">
-            Se connecter
+          <ion-button expand="block" class="login-button" :disabled="isSubmitting" @click="handleLogin">
+            {{ isSubmitting ? 'Connexion...' : 'Se connecter' }}
           </ion-button>
 
           <p class="register-text">
@@ -64,6 +64,7 @@ const { login } = useAuth();
 const email = ref('');
 const password = ref('');
 const errorMessage = ref('');
+const isSubmitting = ref(false);
 
 const handleLogin = async () => {
   errorMessage.value = '';
@@ -73,6 +74,7 @@ const handleLogin = async () => {
     return;
   }
 
+  isSubmitting.value = true;
   try {
     await login(email.value.trim(), password.value);
     await router.push('/home');
@@ -90,6 +92,8 @@ const handleLogin = async () => {
     } else {
       errorMessage.value = 'La connexion a échoué. Veuillez réessayer.';
     }
+  } finally {
+    isSubmitting.value = false;
   }
 };
 </script>
