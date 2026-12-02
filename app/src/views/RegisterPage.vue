@@ -1,4 +1,3 @@
-
 <template>
   <ion-page>
     <ion-content class="register-content">
@@ -14,43 +13,26 @@
           <p class="subtitle">Bienvenue dans l'univers MovieBlog !</p>
 
           <ion-item>
-            <ion-input
-              type="text"
-              label="Nom d'utilisateur"
-              label-placement="floating"
-              placeholder="Votre nom"
-            ></ion-input>
+            <ion-input type="email" label="Adresse e-mail" label-placement="floating" v-model="email"
+              placeholder="exemple@email.com"></ion-input>
           </ion-item>
 
           <ion-item>
-            <ion-input
-              type="email"
-              label="Adresse e-mail"
-              label-placement="floating"
-              placeholder="exemple@email.com"
-            ></ion-input>
+            <ion-input :type="showPassword ? 'text' : 'password'" label="Mot de passe" label-placement="floating"
+              v-model="password" placeholder="Votre mot de passe"></ion-input>
+            <ion-button fill="clear" slot="end" type="button"
+              :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              @click="showPassword = !showPassword">
+              <ion-icon slot="icon-only" :icon="showPassword ? eyeOff : eye" />
+            </ion-button>
           </ion-item>
 
-          <ion-item>
-            <ion-input
-              type="password"
-              label="Mot de passe"
-              label-placement="floating"
-              placeholder="Votre mot de passe"
-            ></ion-input>
-          </ion-item>
+          <p class="error-message" v-if="errorMessage">
+            {{ errorMessage }}
+          </p>
 
-          <ion-item>
-            <ion-input
-              type="password"
-              label="Confirmer le mot de passe"
-              label-placement="floating"
-              placeholder="Répétez votre mot de passe"
-            ></ion-input>
-          </ion-item>
-
-          <ion-button expand="block" class="register-button">
-            Créer mon compte
+          <ion-button expand="block" class="register-button" :disabled="isSubmitting" @click="handleRegister">
+            {{ isSubmitting ? 'Création du compte...' : 'Créer mon compte' }}
           </ion-button>
 
           <p class="login-text">
@@ -70,11 +52,68 @@ import {
   IonContent,
   IonItem,
   IonInput,
-  IonButton
+  IonButton,
+  IonIcon
 } from '@ionic/vue';
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { useAuth } from '@/composables/useAuth';
+import { eye, eyeOff } from 'ionicons/icons';
+
+const router = useRouter();
+const { register } = useAuth();
+
+const email = ref('');
+const password = ref('');
+const errorMessage = ref('');
+const isSubmitting = ref(false);
+const showPassword = ref(false);
+
+const handleRegister = async () => {
+  errorMessage.value = '';
+
+  const normalizedEmail = email.value.trim();
+
+  if (!normalizedEmail || !password.value) {
+    errorMessage.value = 'Veuillez remplir tous les champs.';
+    return;
+  }
+
+  if (password.value.length < 6) {
+    errorMessage.value = 'Le mot de passe doit contenir au moins 6 caractères.';
+    return;
+  }
+
+  isSubmitting.value = true;
+
+  try {
+    await register(normalizedEmail, password.value);
+    await router.push('/home');
+  } catch (error: unknown) {
+    const code = (error as { code?: string }).code;
+
+    if (code === 'auth/invalid-email') {
+      errorMessage.value = 'Adresse e-mail invalide.';
+    } else if (code === 'auth/email-already-in-use') {
+      errorMessage.value = 'Un compte existe déjà avec cette adresse e-mail.';
+    } else if (code === 'auth/weak-password') {
+      errorMessage.value = 'Le mot de passe est trop faible.';
+    } else {
+      errorMessage.value = 'La création du compte a échoué. Veuillez réessayer.';
+    }
+  } finally {
+    isSubmitting.value = false;
+  }
+};
 </script>
 
 <style scoped>
+.error-message {
+  color: #ff6b6b;
+  margin: 12px 4px;
+  font-size: 14px;
+}
+
 .register-content {
   --background: #121212;
 }
@@ -114,6 +153,11 @@ import {
   border-radius: 8px;
 }
 
+.register-form ion-item ion-button {
+  --color: #aaaaaa;
+  margin-top: 12px;
+}
+
 .register-button {
   --background: #e50914;
   margin-top: 25px;
@@ -131,4 +175,3 @@ import {
   text-decoration: none;
 }
 </style>
-

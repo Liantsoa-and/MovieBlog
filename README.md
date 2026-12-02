@@ -2,7 +2,7 @@
 
 Application mobile hybride construite avec **Ionic Vue**, **Vue 3**, **TypeScript** et **Capacitor**, dans le cadre d'un projet pédagogique.
 
-> Phase actuelle : **initialisation de l'architecture**. Aucune fonctionnalité métier ni intégration Firebase n'est encore développée.
+> Phase actuelle : **intégration de l'authentification Firebase (en cours)**. L'initialisation Firebase, le service d'authentification et les pages de connexion/inscription sont en place ; la finalisation des parcours d'authentification est en cours.
 
 ## Prérequis
 
@@ -21,10 +21,10 @@ MovieBlog/
 │   ├── src/
 │   │   ├── assets/          # Ressources statiques
 │   │   ├── components/      # Composants réutilisables
-│   │   ├── views/           # Pages de l'application
+│   │   ├── views/           # Pages (HomePage, LoginPage, RegisterPage)
 │   │   ├── router/          # Configuration Vue Router
-│   │   ├── services/        # Firebase, API REST, stockage
-│   │   ├── composables/     # États partagés (Composition API)
+│   │   ├── services/        # Firebase (firebase.ts, authService.ts), API REST, stockage
+│   │   ├── composables/     # États partagés (useAuth.ts)
 │   │   ├── types/           # Interfaces et types TypeScript
 │   │   ├── utils/           # Fonctions utilitaires
 │   │   ├── theme/           # Variables CSS du thème Ionic
@@ -109,12 +109,12 @@ import HomePage from '@/views/HomePage.vue';
 
 ## Firebase
 
-L'intégration du SDK Firebase sera réalisée dans une étape ultérieure :
+L'intégration du SDK Firebase est en cours :
 
-- aucune clé n'est présente dans le code ;
-- `.env.example` liste uniquement les noms de variables à renseigner ;
-- une seule instance Firebase sera créée ;
-- l'authentification e-mail / mot de passe sera gérée depuis l'application.
+- aucune clé n'est présente dans le code source ;
+- `app/.env` (ignoré par Git) contient les variables `VITE_FIREBASE_*` sur le modèle de `app/.env.example` ;
+- une seule instance Firebase est créée dans `app/src/services/firebase.ts` ;
+- l'authentification e-mail / mot de passe est gérée depuis l'application (`authService.ts`, `useAuth.ts`, `LoginPage.vue`, `RegisterPage.vue`).
 
 ## Backend
 
@@ -122,7 +122,7 @@ Le dossier `api/` accueillera un mini-backend Node.js natif (modules `http` et `
 
 ## Prochaines étapes
 
-1. Intégration Firebase Authentication.
+1. Finalisation de l'authentification Firebase (connexion, inscription, garde de route, déconnexion, réinitialisation).
 2. Définition des types et services métier.
 3. Création des vues et composants MovieBlog.
 4. Mise en place progressive du mini-backend si nécessaire.

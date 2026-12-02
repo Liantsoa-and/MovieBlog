@@ -15,6 +15,7 @@
 
           <ion-item>
             <ion-input
+              v-model="email"
               type="email"
               label="Adresse e-mail"
               label-placement="floating"
@@ -24,6 +25,7 @@
 
           <ion-item>
             <ion-input
+              v-model="password"
               type="password"
               label="Mot de passe"
               label-placement="floating"
@@ -31,13 +33,17 @@
             ></ion-input>
           </ion-item>
 
-          <ion-button expand="block" class="login-button">
-            Se connecter
+          <p class="error-message" v-if="errorMessage">
+            {{ errorMessage }}
+          </p>
+
+          <ion-button expand="block" class="login-button" :disabled="isSubmitting" @click="handleLogin">
+            {{ isSubmitting ? 'Connexion...' : 'Se connecter' }}
           </ion-button>
 
           <p class="register-text">
             Pas encore de compte ?
-            <a href="#">S'inscrire</a>
+            <a href="/register">S'inscrire</a>
           </p>
         </div>
 
@@ -47,13 +53,49 @@
 </template>
 
 <script setup lang="ts">
-import {
-  IonPage,
-  IonContent,
-  IonItem,
-  IonInput,
-  IonButton
-} from '@ionic/vue';
+import { IonPage, IonContent, IonItem, IonInput, IonButton } from '@ionic/vue';
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { useAuth } from '@/composables/useAuth';
+
+const router = useRouter();
+const { login } = useAuth();
+
+const email = ref('');
+const password = ref('');
+const errorMessage = ref('');
+const isSubmitting = ref(false);
+
+const handleLogin = async () => {
+  errorMessage.value = '';
+
+  if (!email.value.trim() || !password.value) {
+    errorMessage.value = 'Veuillez saisir votre e-mail et votre mot de passe.';
+    return;
+  }
+
+  isSubmitting.value = true;
+  try {
+    await login(email.value.trim(), password.value);
+    await router.push('/home');
+  } catch (error: unknown) {
+    const code = (error as { code?: string }).code;
+
+    if (code === 'auth/invalid-email') {
+      errorMessage.value = 'Adresse e-mail invalide.';
+    } else if (
+      code === 'auth/invalid-credential' ||
+      code === 'auth/user-not-found' ||
+      code === 'auth/wrong-password'
+    ) {
+      errorMessage.value = 'E-mail ou mot de passe incorrect.';
+    } else {
+      errorMessage.value = 'La connexion a échoué. Veuillez réessayer.';
+    }
+  } finally {
+    isSubmitting.value = false;
+  }
+};
 </script>
 
 <style scoped>
