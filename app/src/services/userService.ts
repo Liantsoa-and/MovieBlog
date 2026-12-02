@@ -11,16 +11,20 @@ import {
   serverTimestamp,
   startAt,
   endAt,
+  updateDoc,
 } from 'firebase/firestore';
 
-import { db } from './firebase';
+import { auth, db } from './firebase';
 import type {
   UserProfile,
+  UserProfileUpdate,
   UserSearchResult,
 } from '../types/user';
 
 // Nombre maximum de résultats par recherche
 const SEARCH_LIMIT = 20;
+const DISPLAY_NAME_MAX_LENGTH = 80;
+const AVATAR_URL_MAX_LENGTH = 2048;
 
 // Vérifie et normalise le username
 export function normalizeUsername(username: string): string {
@@ -30,6 +34,59 @@ export function normalizeUsername(username: string): string {
 // Vérifie le format du username
 export function validateUsername(username: string): boolean {
   return /^[a-zA-Z0-9._]{1,30}$/.test(username);
+}
+
+function normalizeAvatarUrl(avatarUrl: string | null): string | null {
+  const normalizedUrl = avatarUrl?.trim() ?? '';
+
+  if (!normalizedUrl) {
+    return null;
+  }
+
+  if (normalizedUrl.length > AVATAR_URL_MAX_LENGTH) {
+    throw new Error('L’URL de l’avatar ne peut pas dépasser 2048 caractères.');
+  }
+
+  try {
+    const parsedUrl = new URL(normalizedUrl);
+    if (
+      parsedUrl.protocol !== 'https:'
+      || !parsedUrl.hostname
+      || parsedUrl.username
+      || parsedUrl.password
+    ) {
+      throw new Error();
+    }
+  } catch {
+    throw new Error('L’avatar doit être une URL publique valide commençant par https://.');
+  }
+
+  return normalizedUrl;
+}
+
+// Met à jour uniquement les champs de profil autorisés par les règles Firestore.
+export async function updateUserProfile(
+  uid: string,
+  updates: UserProfileUpdate
+): Promise<void> {
+  if (!auth.currentUser || auth.currentUser.uid !== uid) {
+    throw new Error('Tu ne peux modifier que ton propre profil.');
+  }
+
+  const displayName = updates.displayName.trim();
+  if (!displayName) {
+    throw new Error('Le nom affiché est obligatoire.');
+  }
+  if (displayName.length > DISPLAY_NAME_MAX_LENGTH) {
+    throw new Error('Le nom affiché ne peut pas dépasser 80 caractères.');
+  }
+
+  const avatarUrl = normalizeAvatarUrl(updates.avatarUrl);
+
+  await updateDoc(doc(db, 'users', uid), {
+    displayName,
+    avatarUrl,
+  });
 }
 
 // Crée un profil et réserve son username

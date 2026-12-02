@@ -31,7 +31,7 @@ users/
 |---|---|---|
 | `username` | String | Nom d'utilisateur unique |
 | `displayName` | String | Nom affiché sur le profil |
-| `avatarUrl` | String ou null | URL de la photo de profil |
+| `avatarUrl` | String ou null | URL HTTPS de la photo de profil, ou `null` |
 | `createdAt` | Timestamp | Date de création du profil |
 
 L'adresse e-mail et le mot de passe ne sont pas stockés dans ce profil public. Ils sont gérés par Firebase Authentication.
@@ -136,6 +136,7 @@ Les règles de sécurité sont définies dans `app/firestore.rules` et reliées 
 - Un utilisateur ne peut créer que son propre profil.
 - Le username et la date de création ne peuvent pas être modifiés.
 - Un utilisateur ne peut modifier que son nom affiché et sa photo de profil.
+- Une URL d’avatar doit utiliser HTTPS et ne peut pas dépasser 2048 caractères.
 - Les usernames sont accessibles individuellement, mais leur liste complète n'est pas publiquement consultable.
 - La création et la réservation du username doivent être effectuées ensemble.
 

@@ -23,6 +23,7 @@
                 v-if="profile.avatarUrl && !avatarFailed"
                 :src="profile.avatarUrl"
                 :alt="`Avatar de ${profile.displayName}`"
+                referrerpolicy="no-referrer"
                 @error="avatarFailed = true"
               />
               <span v-else aria-hidden="true">{{ avatarInitial }}</span>
@@ -31,7 +32,69 @@
             <p v-if="isOwner" class="profile-eyebrow">Mon profil</p>
             <h1>{{ profile.displayName }}</h1>
             <span class="profile-username">@{{ profile.username }}</span>
+
+            <button
+              v-if="isOwner"
+              class="edit-profile-button"
+              type="button"
+              @click="toggleEditForm"
+            >
+              {{ isEditing ? 'Fermer' : 'Modifier le profil' }}
+            </button>
+            <p v-if="editSuccess" class="form-message success-message" role="status">
+              {{ editSuccess }}
+            </p>
           </header>
+
+          <form
+            v-if="isOwner && isEditing"
+            class="edit-profile-form"
+            @submit.prevent="saveProfile"
+          >
+            <h2>Modifier mon profil</h2>
+
+            <label for="display-name">Nom affiché</label>
+            <input
+              id="display-name"
+              v-model="draftDisplayName"
+              type="text"
+              maxlength="80"
+              autocomplete="name"
+              required
+            />
+
+            <label for="avatar-url">URL de l’avatar</label>
+            <input
+              id="avatar-url"
+              v-model="draftAvatarUrl"
+              type="url"
+              maxlength="2048"
+              inputmode="url"
+              placeholder="https://exemple.com/mon-avatar.jpg"
+            />
+            <p class="field-hint">Utilise une image accessible avec une URL HTTPS. Laisse vide pour retirer l’avatar.</p>
+
+            <p v-if="editError" class="form-message error-message" role="alert">
+              {{ editError }}
+            </p>
+            <p v-if="editSuccess" class="form-message success-message" role="status">
+              {{ editSuccess }}
+            </p>
+
+            <div class="form-actions">
+              <button
+                class="cancel-button"
+                type="button"
+                :disabled="isSaving"
+                @click="cancelEdit"
+              >
+                Annuler
+              </button>
+              <button class="save-button" type="submit" :disabled="isSaving">
+                {{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}
+              </button>
+            </div>
+          </form>
 
           <section class="profile-experiences" aria-labelledby="experiences-title">
             <h2 id="experiences-title">Expériences</h2>
@@ -56,7 +119,11 @@ import { useRoute, useRouter } from 'vue-router';
 
 import BottomNavigation from '@/components/layout/BottomNavigation.vue';
 import { useAuth } from '@/composables/useAuth';
-import { getUserProfileByUid, getUserProfileByUsername } from '@/services/userService';
+import {
+  getUserProfileByUid,
+  getUserProfileByUsername,
+  updateUserProfile,
+} from '@/services/userService';
 import type { UserSearchResult } from '@/types/user';
 
 const route = useRoute();
@@ -67,6 +134,12 @@ const profile = ref<UserSearchResult | null>(null);
 const isLoading = ref(true);
 const errorMessage = ref('');
 const avatarFailed = ref(false);
+const isEditing = ref(false);
+const isSaving = ref(false);
+const draftDisplayName = ref('');
+const draftAvatarUrl = ref('');
+const editError = ref('');
+const editSuccess = ref('');
 
 const isOwner = computed(() =>
   Boolean(profile.value && currentUser.value?.uid === profile.value.uid)
@@ -76,6 +149,59 @@ const avatarInitial = computed(() =>
   profile.value?.displayName.trim().charAt(0).toLocaleUpperCase() || '?'
 );
 
+function toggleEditForm(): void {
+  if (!profile.value || !isOwner.value) return;
+
+  if (isEditing.value) {
+    cancelEdit();
+    return;
+  }
+
+  draftDisplayName.value = profile.value.displayName;
+  draftAvatarUrl.value = profile.value.avatarUrl ?? '';
+  editError.value = '';
+  editSuccess.value = '';
+  isEditing.value = true;
+}
+
+function cancelEdit(): void {
+  isEditing.value = false;
+  editError.value = '';
+  editSuccess.value = '';
+}
+
+async function saveProfile(): Promise<void> {
+  if (!profile.value || !isOwner.value || isSaving.value) return;
+
+  editError.value = '';
+  editSuccess.value = '';
+  isSaving.value = true;
+
+  try {
+    const updates = {
+      displayName: draftDisplayName.value,
+      avatarUrl: draftAvatarUrl.value,
+    };
+
+    await updateUserProfile(profile.value.uid, updates);
+    profile.value = {
+      ...profile.value,
+      displayName: updates.displayName.trim(),
+      avatarUrl: updates.avatarUrl.trim() || null,
+    };
+    avatarFailed.value = false;
+    editSuccess.value = 'Ton profil a été mis à jour.';
+    isEditing.value = false;
+  } catch (error) {
+    console.error('Erreur lors de la modification du profil :', error);
+    editError.value = error instanceof Error
+      ? error.message
+      : 'Impossible d’enregistrer les modifications. Réessaie.';
+  } finally {
+    isSaving.value = false;
+  }
+}
+
 let requestId = 0;
 
 watch(
@@ -84,6 +210,9 @@ watch(
     const currentRequest = ++requestId;
     isLoading.value = true;
     errorMessage.value = '';
+    isEditing.value = false;
+    editError.value = '';
+    editSuccess.value = '';
     profile.value = null;
     avatarFailed.value = false;
 
@@ -186,6 +315,104 @@ watch(
   margin-top: 5px;
   color: var(--color-text-secondary);
   font-size: 14px;
+}
+
+.edit-profile-button {
+  margin-top: 20px;
+  padding: 10px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.edit-profile-button:hover,
+.cancel-button:hover {
+  background: var(--color-surface-hover);
+}
+
+.edit-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.edit-profile-form h2 {
+  margin-bottom: 4px;
+  color: var(--color-text);
+  font-size: 18px;
+}
+
+.edit-profile-form label {
+  margin-top: 6px;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.edit-profile-form input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.edit-profile-form input:focus {
+  border-color: var(--color-primary);
+}
+
+.field-hint {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.form-message {
+  font-size: 13px;
+}
+
+.success-message {
+  color: #80d49b;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.form-actions button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form-actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.cancel-button {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.save-button {
+  background: var(--color-primary);
+  color: white;
 }
 
 .profile-experiences {

@@ -18,3 +18,9 @@ export interface UsernameReservation {
 export interface UserSearchResult extends UserProfile {
   uid: string;
 }
+
+// Champs autorisés dans le formulaire de modification du profil.
+export interface UserProfileUpdate {
+  displayName: string;
+  avatarUrl: string | null;
+}
