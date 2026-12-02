@@ -130,7 +130,7 @@ L'utilisateur connecté est exclu des résultats grâce à son UID.
 
 ## 6. Sécurité
 
-Les règles de sécurité Firestore protègent les données :
+Les règles de sécurité sont définies dans `app/firestore.rules` et reliées à Firebase CLI par `app/firebase.json`. Elles appliquent les règles suivantes :
 
 - Les profils publics de `users` sont lisibles par tous.
 - Un utilisateur ne peut créer que son propre profil.
@@ -138,6 +138,17 @@ Les règles de sécurité Firestore protègent les données :
 - Un utilisateur ne peut modifier que son nom affiché et sa photo de profil.
 - Les usernames sont accessibles individuellement, mais leur liste complète n'est pas publiquement consultable.
 - La création et la réservation du username doivent être effectuées ensemble.
+
+La lecture des profils est publique pour permettre la recherche et les profils publics. Les usernames peuvent être lus individuellement, mais la collection ne peut pas être énumérée. Seul le propriétaire peut modifier `displayName` et `avatarUrl`. Les nouvelles propriétés (par exemple `bio`) devront être ajoutées explicitement aux règles avant d'être enregistrées.
+
+Pour publier les règles, depuis le dossier `app`, sélectionner le projet Firebase voulu dans la CLI puis déployer uniquement les règles Firestore :
+
+```bash
+firebase use <PROJECT_ID>
+firebase deploy --only firestore:rules
+```
+
+Le projet Firebase doit déjà avoir Cloud Firestore initialisé. Après le déploiement, vérifier dans Firebase Console que les règles publiées correspondent au fichier `firestore.rules`, puis essayer l'inscription et la recherche avec de vrais comptes.
 
 ## 7. Fichiers concernés dans MovieBlog
 

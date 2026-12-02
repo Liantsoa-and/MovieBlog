@@ -27,11 +27,14 @@ L’inscription crée le compte Firebase Auth puis le document de profil et la r
 
 ### TODO — comptes et sécurité
 
-- [ ] Vérifier que Cloud Firestore est activé dans le projet Firebase.
-- [ ] Ajouter et déployer des règles Firestore : un utilisateur peut lire les profils nécessaires à la recherche et aux pages publiques ; seul le propriétaire (`request.auth.uid == uid`) peut modifier son document de profil.
-- [ ] Protéger aussi les documents `usernames` : empêcher leur réservation ou modification arbitraire par un autre utilisateur. Prévoir la règle ou le mécanisme serveur correspondant à la transaction d’inscription.
-- [ ] Vérifier manuellement la création de deux comptes, le refus d’un username déjà pris et la persistance après reconnexion.
-- [ ] Garder la vérification d’e-mail hors du parcours tant que le produit n’en a pas besoin.
+- [ ] Vérifier dans Firebase Console que Cloud Firestore est activé pour le projet configuré dans `app/.env`.
+- [x] Écrire des règles Firestore : lecture publique des profils, création du profil et de sa réservation en transaction cohérente, modification limitée au propriétaire et aux champs `displayName`/`avatarUrl`.
+- [x] Interdire l’énumération, la modification et la suppression des réservations `usernames` par les clients.
+- [ ] Déployer `app/firestore.rules` sur le bon projet avec Firebase CLI, puis vérifier les règles publiées dans Firebase Console.
+- [ ] Vérifier manuellement la création de deux comptes, le refus d’un username déjà pris, la recherche et la persistance après reconnexion.
+- [x] Garder la vérification d’e-mail hors du parcours tant que le produit n’en a pas besoin.
+
+Configuration locale ajoutée : `app/firebase.json` référence `app/firestore.rules`. Le fichier `.env` local est ignoré par Git ; ne jamais y mettre de secrets serveur (la configuration Firebase Web est destinée au client et les règles protègent les données).
 
 ## 2. Recherche des utilisateurs
 
