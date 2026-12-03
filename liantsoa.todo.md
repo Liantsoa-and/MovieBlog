@@ -20,7 +20,7 @@ Le service `app/src/services/userService.ts` crée actuellement `users/{uid}` av
 | --- | --- |
 | `username` | Identifiant public unique, normalisé en minuscules |
 | `displayName` | Nom affiché dans l’application |
-| `avatarUrl` | URL publique HTTPS de l’avatar, ou `null` |
+| `avatarUrl` | Référence d’avatar Supabase (URL signée temporaire ou chemin, selon l’implémentation), ou `null` |
 | `createdAt` | Date de création Firestore |
 
 L’inscription crée le compte Firebase Auth puis le document de profil et la réservation du username. Si la création du profil échoue, `useAuth` tente de supprimer le compte Auth créé.
@@ -28,7 +28,7 @@ L’inscription crée le compte Firebase Auth puis le document de profil et la r
 ### TODO — comptes et sécurité
 
 - [x] Vérifier dans Firebase Console que Cloud Firestore est activé pour le projet configuré dans `app/.env`.
-- [x] Écrire des règles Firestore : lecture publique des profils, création du profil et de sa réservation en transaction cohérente, modification limitée au propriétaire et aux champs `displayName`/`avatarUrl`.
+- [x] Écrire des règles Firestore : lecture publique des profils, création du profil et de sa réservation en transaction cohérente, modification limitée au propriétaire et aux champs `displayName`/`avatarUrl`/`bio`.
 - [x] Interdire l’énumération, la modification et la suppression des réservations `usernames` par les clients.
 - [x] Déployer `app/firestore.rules` sur le bon projet avec Firebase CLI, puis vérifier les règles publiées dans Firebase Console.
 - [x] Vérifier manuellement la création de deux comptes, le refus d’un username déjà pris, la recherche et la persistance après reconnexion.
@@ -95,13 +95,28 @@ Pour la première version, charger le profil avec `getUserProfileByUsername(user
 
 - [x] Permettre au propriétaire de modifier `displayName` et `avatarUrl` ; ne pas exposer le formulaire d’édition sur le profil d’un autre utilisateur.
 - [x] Ajouter dans `userService.ts` une fonction de mise à jour limitée aux champs autorisés et appliquer les mêmes restrictions dans les règles Firestore.
-- [x] Décider de la solution d’hébergement des avatars avant d’implémenter un téléversement (par exemple Firebase Storage). Ne pas enregistrer une image brute dans Firestore.
-- [x] Redéployer `app/firestore.rules` après validation du formulaire pour publier la restriction HTTPS des URLs d’avatar.
-- [x] Tester dans le navigateur : propriétaire peut modifier les deux champs, visiteur ne voit pas le formulaire, nom vide refusé, URL non HTTPS refusée et avatar effaçable.
+- [x] Décider de l’architecture avatar : Supabase Storage privé pour les images, Firestore pour la référence, Firebase Authentication pour l’identité. Ne jamais stocker l’image brute dans Firestore.
+- [ ] Mettre à jour `app/firestore.rules` pour autoriser `avatarUrl` comme référence Supabase, plutôt que d’exiger une URL HTTPS saisie librement.
+- [ ] Tester dans le navigateur : propriétaire peut modifier son profil, visiteur ne voit pas le formulaire, nom vide refusé, avatar ajoutable/remplaçable/supprimable.
 - [x] Ajouter `bio` au modèle et au document Firestore seulement lorsque le formulaire et l’affichage de la bio sont implémentés.
 - [ ] Décider plus tard si le changement de username est pris en charge ; il doit mettre à jour de façon atomique `usernames` et `users` et gérer les collisions.
 
-**Décision avatar pour le MVP :** l’utilisateur saisit une URL publique en HTTPS déjà hébergée. L’application ne téléverse pas d’image et ne stocke aucune donnée binaire dans Firestore. Les règles et le service limitent l’URL à 2048 caractères ; un avatar vide est enregistré comme `null`. Firebase Storage pourra être évalué séparément si un vrai téléversement est souhaité.
+**Décision avatar pour le MVP :** l’utilisateur choisit, ajoute, remplace ou supprime une photo depuis son appareil. Supabase Storage stocke les images dans un bucket privé `avatars`, organisé par UID utilisateur ; Firestore ne stocke que la référence (`avatarUrl` selon le schéma actuel) ou `null`, jamais les données binaires. Firebase Authentication reste la source d’identité. Les membres connectés peuvent afficher les avatars, tandis que les utilisateurs extérieurs ne peuvent pas y accéder. Seul le propriétaire peut écrire ou supprimer ses fichiers. L’accès sera protégé par les politiques de stockage Supabase et l’intégration Firebase Auth, avec validation du type MIME et de la taille. Les URLs signées étant temporaires, l’application doit pouvoir les renouveler. La raison du choix est d’éviter l’obligation du forfait Blaze de Firebase Storage pour ce projet.
+
+### TODO — avatars Supabase Storage
+
+- [x] Créer/configurer un projet Supabase et le bucket privé `avatars`.
+- [x] Configurer et vérifier l’intégration Firebase Authentication dans Supabase afin de valider les jetons Firebase.
+- [x] Définir les formats image acceptés et la taille maximale autorisée.
+- [x] Configurer les politiques RLS Storage : lecture aux membres MovieBlog authentifiés, écriture/suppression uniquement dans `avatars/{uid}/...` par le propriétaire, validation du type et de la taille.
+- [x] Installer et configurer le SDK Supabase dans l’application Vue/Ionic sans exposer de clé privilégiée côté client.
+- [ ] Créer un service avatar dédié pour téléverser, générer/renouveler les URLs signées, remplacer et supprimer les fichiers.
+- [ ] Remplacer la saisie d’URL actuelle par le sélecteur de photo local, avec aperçu et états de progression et d’erreur.
+- [ ] À l’ajout, téléverser d’abord l’image puis enregistrer sa référence dans `users/{uid}.avatarUrl`.
+- [ ] À l’affichage, générer des URLs signées pour les chemins stockés et renouveler les URLs expirées ; ne pas traiter une URL signée comme une référence permanente.
+- [ ] Au remplacement, téléverser avec un nom unique, mettre à jour la référence Firestore, puis supprimer l’ancien fichier.
+- [ ] À la suppression, supprimer le fichier Supabase puis mettre `avatarUrl` à `null` dans Firestore ; gérer les échecs afin d’éviter les références orphelines.
+- [ ] Vérifier les scénarios ajout/remplacement/suppression, les accès entre deux comptes, le refus des membres non connectés, des mauvais formats et des fichiers trop volumineux, ainsi que le renouvellement des URLs signées.
 
 ### TODO — expériences et relations sociales (après le MVP)
 
@@ -115,6 +130,7 @@ Pour la première version, charger le profil avec `getUserProfileByUsername(user
 1. Configurer et vérifier les règles Firestore.
 2. Relier la navigation au profil du compte connecté.
 3. Remplacer les données statiques du profil et vérifier ses états d’interface.
-4. Ajouter l’édition du nom affiché et de l’avatar.
+4. Ajouter l’édition du nom affiché et implémenter les avatars avec Supabase Storage.
 5. Persister les expériences, puis les afficher sur le profil.
 6. Ajouter les abonnements et statistiques uniquement après avoir défini leur modèle de données.
+
