@@ -6,6 +6,7 @@ export interface UserProfile {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  bio?: string;
   createdAt: Timestamp;
 }
 
@@ -23,4 +24,5 @@ export interface UserSearchResult extends UserProfile {
 export interface UserProfileUpdate {
   displayName: string;
   avatarUrl: string | null;
+  bio: string;
 }

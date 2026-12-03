@@ -25,6 +25,7 @@ import type {
 const SEARCH_LIMIT = 20;
 const DISPLAY_NAME_MAX_LENGTH = 80;
 const AVATAR_URL_MAX_LENGTH = 2048;
+const BIO_MAX_LENGTH = 500;
 
 // Vérifie et normalise le username
 export function normalizeUsername(username: string): string {
@@ -82,10 +83,15 @@ export async function updateUserProfile(
   }
 
   const avatarUrl = normalizeAvatarUrl(updates.avatarUrl);
+  const bio = updates.bio.trim();
+  if (bio.length > BIO_MAX_LENGTH) {
+    throw new Error('La bio ne peut pas dépasser 500 caractères.');
+  }
 
   await updateDoc(doc(db, 'users', uid), {
     displayName,
     avatarUrl,
+    bio,
   });
 }
 

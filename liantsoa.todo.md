@@ -98,7 +98,7 @@ Pour la première version, charger le profil avec `getUserProfileByUsername(user
 - [x] Décider de la solution d’hébergement des avatars avant d’implémenter un téléversement (par exemple Firebase Storage). Ne pas enregistrer une image brute dans Firestore.
 - [x] Redéployer `app/firestore.rules` après validation du formulaire pour publier la restriction HTTPS des URLs d’avatar.
 - [x] Tester dans le navigateur : propriétaire peut modifier les deux champs, visiteur ne voit pas le formulaire, nom vide refusé, URL non HTTPS refusée et avatar effaçable.
-- [ ] Ajouter `bio` au modèle et au document Firestore seulement lorsque le formulaire et l’affichage de la bio sont implémentés.
+- [x] Ajouter `bio` au modèle et au document Firestore seulement lorsque le formulaire et l’affichage de la bio sont implémentés.
 - [ ] Décider plus tard si le changement de username est pris en charge ; il doit mettre à jour de façon atomique `usernames` et `users` et gérer les collisions.
 
 **Décision avatar pour le MVP :** l’utilisateur saisit une URL publique en HTTPS déjà hébergée. L’application ne téléverse pas d’image et ne stocke aucune donnée binaire dans Firestore. Les règles et le service limitent l’URL à 2048 caractères ; un avatar vide est enregistré comme `null`. Firebase Storage pourra être évalué séparément si un vrai téléversement est souhaité.

@@ -24,6 +24,7 @@ users/
         ├── username: "exemple_username"
         ├── displayName: "exemple_username"
         ├── avatarUrl: null
+        ├── bio: "Passionné de cinéma..."
         └── createdAt: Timestamp
 ```
 
@@ -32,6 +33,7 @@ users/
 | `username` | String | Nom d'utilisateur unique |
 | `displayName` | String | Nom affiché sur le profil |
 | `avatarUrl` | String ou null | URL HTTPS de la photo de profil, ou `null` |
+| `bio` | String | Présentation publique facultative (500 caractères maximum) |
 | `createdAt` | Timestamp | Date de création du profil |
 
 L'adresse e-mail et le mot de passe ne sont pas stockés dans ce profil public. Ils sont gérés par Firebase Authentication.
@@ -84,6 +86,7 @@ transaction.set(userRef, {
   username: normalizedUsername,
   displayName: displayName.trim(),
   avatarUrl,
+  bio,
   createdAt: serverTimestamp(),
 });
 ```

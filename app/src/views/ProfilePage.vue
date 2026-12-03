@@ -32,6 +32,7 @@
             <p v-if="isOwner" class="profile-eyebrow">Mon profil</p>
             <h1>{{ profile.displayName }}</h1>
             <span class="profile-username">@{{ profile.username }}</span>
+            <p v-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
 
             <button
               v-if="isOwner"
@@ -62,6 +63,10 @@
               autocomplete="name"
               required
             />
+
+            <label for="bio">Bio</label>
+            <textarea id="bio" v-model="draftBio" rows="4" maxlength="500" placeholder="Présente-toi en quelques mots..." />
+            <p class="field-hint">500 caractères maximum. Ce texte sera visible sur ton profil public.</p>
 
             <label for="avatar-url">URL de l’avatar</label>
             <input
@@ -138,6 +143,7 @@ const isEditing = ref(false);
 const isSaving = ref(false);
 const draftDisplayName = ref('');
 const draftAvatarUrl = ref('');
+const draftBio = ref('');
 const editError = ref('');
 const editSuccess = ref('');
 
@@ -159,6 +165,7 @@ function toggleEditForm(): void {
 
   draftDisplayName.value = profile.value.displayName;
   draftAvatarUrl.value = profile.value.avatarUrl ?? '';
+  draftBio.value = profile.value.bio ?? '';
   editError.value = '';
   editSuccess.value = '';
   isEditing.value = true;
@@ -181,6 +188,7 @@ async function saveProfile(): Promise<void> {
     const updates = {
       displayName: draftDisplayName.value,
       avatarUrl: draftAvatarUrl.value,
+      bio: draftBio.value,
     };
 
     await updateUserProfile(profile.value.uid, updates);
@@ -188,6 +196,7 @@ async function saveProfile(): Promise<void> {
       ...profile.value,
       displayName: updates.displayName.trim(),
       avatarUrl: updates.avatarUrl.trim() || null,
+      bio: updates.bio.trim(),
     };
     avatarFailed.value = false;
     editSuccess.value = 'Ton profil a été mis à jour.';
@@ -357,7 +366,8 @@ watch(
   font-weight: 600;
 }
 
-.edit-profile-form input {
+.edit-profile-form input,
+.edit-profile-form textarea {
   width: 100%;
   padding: 12px;
   border: 1px solid var(--color-border);
@@ -365,6 +375,12 @@ watch(
   background: var(--color-background);
   color: var(--color-text);
   font-size: 14px;
+}
+
+.edit-profile-form textarea {
+  resize: vertical;
+  font: inherit;
+  line-height: 1.5;
 }
 
 .edit-profile-form input:focus {

@@ -18,6 +18,10 @@ service cloud.firestore {
           && avatarUrl.matches('^https://[^/?#]+.*$'));
     }
 
+    function validBio(bio) {
+      return bio is string && bio.size() <= 500;
+    }
+
     function validProfile(data) {
       return data.keys().hasAll([
           'username',
@@ -51,15 +55,16 @@ service cloud.firestore {
           /databases/$(database)/documents/usernames/$(request.resource.data.username)
         ).data.uid == uid;
 
-      // Owners may edit only the display name and avatar.
+      // Owners may edit their display name, avatar, and bio.
       allow update: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['displayName', 'avatarUrl'])
+          .hasOnly(['displayName', 'avatarUrl', 'bio'])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() >= 1
         && request.resource.data.displayName.size() <= 80
-        && validAvatarUrl(request.resource.data.avatarUrl);
+        && validAvatarUrl(request.resource.data.avatarUrl)
+        && validBio(request.resource.data.bio);
 
       // Profile deletion needs a dedicated server-side flow.
       allow delete: if false;
