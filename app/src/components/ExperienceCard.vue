@@ -1,34 +1,37 @@
 
 <template>
   <article class="experience-card">
-
     <div class="experience-header">
-      <div class="author-info">
-        <img
-          :src="avatar"
-          alt="Photo de profil"
-          class="author-avatar"
-        />
+      <button
+        class="author-info"
+        type="button"
+        @click="$emit('openProfile')"
+      >
+        <div class="author-avatar">
+          <img
+            v-if="avatar && !avatarFailed"
+            :src="avatar"
+            alt=""
+            @error="avatarFailed = true"
+          />
+          <span v-else>{{ authorInitial }}</span>
+        </div>
 
         <div class="author-details">
           <h3>{{ author }}</h3>
+          <span v-if="username">@{{ username }}</span>
           <span>{{ date }}</span>
         </div>
-      </div>
-
-      <button class="more-button">⋮</button>
+      </button>
     </div>
 
     <div class="movie-info">
-      <img
-        :src="poster"
-        :alt="'Affiche du film ' + movie"
-        class="movie-poster"
-      />
+      <div class="movie-placeholder" aria-hidden="true">
+        🎬
+      </div>
 
       <div class="movie-details">
         <h2>{{ movie }}</h2>
-        <span class="movie-year">{{ year }}</span>
 
         <div class="movie-rating">
           <span>★</span>
@@ -40,37 +43,49 @@
     <div class="experience-content">
       <p>{{ description }}</p>
     </div>
-
   </article>
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { computed, ref, watch } from 'vue';
+
+const props = defineProps<{
   author: string;
-  avatar: string;
+  username: string;
+  avatar: string | null;
   date: string;
   movie: string;
-  poster: string;
-  year: number;
   rating: number;
   description: string;
 }>();
+
+defineEmits<{
+  openProfile: [];
+}>();
+
+const avatarFailed = ref(false);
+
+const authorInitial = computed(() =>
+  props.author.trim().charAt(0).toLocaleUpperCase() || '?'
+);
+
+watch(
+  () => props.avatar,
+  () => {
+    avatarFailed.value = false;
+  }
+);
 </script>
 
-
-
 <style scoped>
-
 .experience-card {
   background: linear-gradient(145deg, #202020, #171717);
   border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 0px;
   padding: 16px;
   margin-bottom: 5px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
-/* En-tête */
 .experience-header {
   display: flex;
   align-items: center;
@@ -82,14 +97,38 @@ defineProps<{
   display: flex;
   align-items: center;
   gap: 11px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
 }
 
 .author-avatar {
+  display: grid;
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
   border-radius: 50%;
-  object-fit: cover;
   border: 2px solid rgba(229, 9, 20, 0.65);
+  background: #303030;
+  color: white;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.author-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.author-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .author-details h3 {
@@ -103,14 +142,6 @@ defineProps<{
   color: #888888;
 }
 
-.more-button {
-  background: transparent;
-  border: none;
-  color: #999999;
-  font-size: 23px;
-}
-
-/* Film */
 .movie-info {
   display: flex;
   align-items: center;
@@ -118,12 +149,15 @@ defineProps<{
   margin-bottom: 18px;
 }
 
-.movie-poster {
-  width: 100px;
-  height: 145px;
-  object-fit: cover;
-  border-radius: 12px;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+.movie-placeholder {
+  display: grid;
+  width: 80px;
+  height: 110px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 10px;
+  background: #292929;
+  font-size: 32px;
 }
 
 .movie-details {
@@ -137,11 +171,6 @@ defineProps<{
   font-size: 19px;
   font-weight: 700;
   color: #ffffff;
-}
-
-.movie-year {
-  font-size: 13px;
-  color: #888888;
 }
 
 .movie-rating {
@@ -162,7 +191,6 @@ defineProps<{
   font-weight: 700;
 }
 
-/* Avis */
 .experience-content {
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -172,6 +200,6 @@ defineProps<{
   font-size: 14px;
   line-height: 1.7;
   color: #c4c4c4;
+  white-space: pre-wrap;
 }
-
 </style>

@@ -2,6 +2,7 @@
 import {
   collection,
   doc,
+  documentId,
   getDoc,
   getDocs,
   limit,
@@ -12,6 +13,7 @@ import {
   startAt,
   endAt,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 
 import { auth, db } from './firebase';
@@ -187,6 +189,40 @@ export async function getUserProfileByUsername(
     uid: userDoc.id,
     ...(userDoc.data() as UserProfile),
   };
+}
+
+// Récupère plusieurs profils à partir de leurs UID.
+export async function getUserProfilesByUids(
+  uids: string[]
+): Promise<UserSearchResult[]> {
+  const uniqueUids = [...new Set(uids)].filter(Boolean);
+
+  if (!uniqueUids.length) {
+    return [];
+  }
+
+  const profiles: UserSearchResult[] = [];
+
+  // Firestore limite les requêtes "in" à 30 valeurs.
+  for (let i = 0; i < uniqueUids.length; i += 30) {
+    const batch = uniqueUids.slice(i, i + 30);
+
+    const usersQuery = query(
+      collection(db, 'users'),
+      where(documentId(), 'in', batch)
+    );
+
+    const snapshot = await getDocs(usersQuery);
+
+    profiles.push(
+      ...snapshot.docs.map((userDoc) => ({
+        uid: userDoc.id,
+        ...(userDoc.data() as UserProfile),
+      }))
+    );
+  }
+
+  return profiles;
 }
 
 // Récupère un profil à partir de son UID Firebase

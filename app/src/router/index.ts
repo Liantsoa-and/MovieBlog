@@ -1,13 +1,15 @@
 
 import { createRouter, createWebHistory } from '@ionic/vue-router';
 import type { RouteRecordRaw } from 'vue-router';
-import RegisterPage from '@/views/RegisterPage.vue';
 
+import RegisterPage from '@/views/RegisterPage.vue';
 import HomePage from '@/views/HomePage.vue';
 import LoginPage from '@/views/LoginPage.vue';
 import SearchPage from '@/views/SearchPage.vue';
 import ProfilePage from '@/views/ProfilePage.vue';
 import PublishPage from '@/views/PublishPage.vue';
+import FollowListPage from '@/views/FollowListPage.vue';
+
 import { auth } from '@/services/firebase';
 
 const routes: RouteRecordRaw[] = [
@@ -26,34 +28,44 @@ const routes: RouteRecordRaw[] = [
     component: HomePage,
   },
   {
-  path: '/register',
-  name: 'Register',
-  component: RegisterPage,
-},
-{
-  path: '/search',
-  name: 'Search',
-  component: SearchPage,
-},
-{
-  path: '/profile',
-  name: 'MyProfile',
-  component: ProfilePage,
-  beforeEnter: async () => {
-    await auth.authStateReady();
-    return auth.currentUser ? true : { name: 'Login' };
+    path: '/register',
+    name: 'Register',
+    component: RegisterPage,
   },
-},
-{
-  path: '/profile/:username',
-  name: 'Profile',
-  component: ProfilePage,
-},
-{
-  path: '/publish',
-  name: 'Publish',
-  component: PublishPage,
-},
+  {
+    path: '/search',
+    name: 'Search',
+    component: SearchPage,
+  },
+  {
+    path: '/profile',
+    name: 'MyProfile',
+    component: ProfilePage,
+    beforeEnter: async () => {
+      await auth.authStateReady();
+      return auth.currentUser ? true : { name: 'Login' };
+    },
+  },
+  {
+    path: '/profile/:username/followers',
+    name: 'Followers',
+    component: FollowListPage,
+  },
+  {
+    path: '/profile/:username/following',
+    name: 'Following',
+    component: FollowListPage,
+  },
+  {
+    path: '/profile/:username',
+    name: 'Profile',
+    component: ProfilePage,
+  },
+  {
+    path: '/publish',
+    name: 'Publish',
+    component: PublishPage,
+  },
 ];
 
 const router = createRouter({

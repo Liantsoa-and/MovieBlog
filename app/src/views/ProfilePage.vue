@@ -1,3 +1,4 @@
+
 <template>
   <ion-page>
     <ion-content :fullscreen="true" class="profile-content">
@@ -42,6 +43,27 @@
             >
               {{ isEditing ? 'Fermer' : 'Modifier le profil' }}
             </button>
+
+            <button
+              v-if="!isOwner && currentUser"
+              class="edit-profile-button follow-button"
+              type="button"
+              :disabled="followLoading"
+              @click="toggleFollow"
+            >
+              {{
+                followLoading
+                  ? 'Chargement...'
+                  : following
+                    ? 'Ne plus suivre'
+                    : 'Suivre'
+              }}
+            </button>
+
+            <p v-if="followError" class="form-message error-message" role="alert">
+              {{ followError }}
+            </p>
+
             <p v-if="editSuccess" class="form-message success-message" role="status">
               {{ editSuccess }}
             </p>
@@ -65,13 +87,25 @@
             />
 
             <label for="bio">Bio</label>
-            <textarea id="bio" v-model="draftBio" rows="4" maxlength="500" placeholder="Présente-toi en quelques mots..." />
-            <p class="field-hint">500 caractères maximum. Ce texte sera visible sur ton profil public.</p>
+            <textarea
+              id="bio"
+              v-model="draftBio"
+              rows="4"
+              maxlength="500"
+              placeholder="Présente-toi en quelques mots..."
+            />
+            <p class="field-hint">
+              500 caractères maximum. Ce texte sera visible sur ton profil public.
+            </p>
 
             <label for="avatar-file">Photo de profil</label>
             <div class="avatar-editor">
               <div class="avatar-preview" aria-label="Aperçu de l’avatar">
-                <img v-if="avatarPreviewUrl" :src="avatarPreviewUrl" alt="Aperçu de la photo sélectionnée" />
+                <img
+                  v-if="avatarPreviewUrl"
+                  :src="avatarPreviewUrl"
+                  alt="Aperçu de la photo sélectionnée"
+                />
                 <img
                   v-else-if="profile.avatarUrl && !avatarFailed && !removeAvatar"
                   :src="profile.avatarUrl"
@@ -79,6 +113,7 @@
                 />
                 <span v-else aria-hidden="true">{{ avatarInitial }}</span>
               </div>
+
               <div class="avatar-editor-actions">
                 <input
                   id="avatar-file"
@@ -87,6 +122,7 @@
                   :disabled="isSaving"
                   @change="handleAvatarSelection"
                 />
+
                 <button
                   v-if="profile.avatarUrl || selectedAvatarFile"
                   class="remove-avatar-button"
@@ -98,11 +134,15 @@
                 </button>
               </div>
             </div>
-            <p class="field-hint">JPEG, PNG ou WebP, 5 Mo maximum. Laisse la sélection vide pour garder l’avatar actuel.</p>
+
+            <p class="field-hint">
+              JPEG, PNG ou WebP, 5 Mo maximum. Laisse la sélection vide pour garder l’avatar actuel.
+            </p>
 
             <p v-if="editError" class="form-message error-message" role="alert">
               {{ editError }}
             </p>
+
             <p v-if="editSuccess" class="form-message success-message" role="status">
               {{ editSuccess }}
             </p>
@@ -116,6 +156,7 @@
               >
                 Annuler
               </button>
+
               <button class="save-button" type="submit" :disabled="isSaving">
                 {{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}
               </button>
@@ -124,7 +165,77 @@
 
           <section class="profile-experiences" aria-labelledby="experiences-title">
             <h2 id="experiences-title">Expériences</h2>
-            <div class="empty-experiences">
+
+            <div v-if="profileStats" class="profile-stats">
+              <span>{{ profileStats.experienceCount }} expériences</span>
+              <button type="button" @click="openFollowList('followers')">
+                {{ profileStats.followerCount }} abonnés
+              </button>
+              <button type="button" @click="openFollowList('following')">
+                {{ profileStats.followingCount }} abonnements
+              </button>
+            </div>
+
+            <div v-if="experiencesLoading" class="empty-experiences" role="status">
+              Chargement des expériences...
+            </div>
+
+            <p
+              v-else-if="experiencesError"
+              class="form-message error-message"
+              role="alert"
+            >
+              {{ experiencesError }}
+            </p>
+
+            <template v-else-if="experiences.length">
+              <article
+                v-for="experience in experiences"
+                :key="experience.id"
+                class="experience-item"
+              >
+                <h3>
+                  {{ experience.title }}
+                  <span>{{ experience.rating }}/5 ★</span>
+                </h3>
+
+                <p>{{ experience.content }}</p>
+
+                <div v-if="isOwner" class="experience-actions">
+                  <button
+                    type="button"
+                    :disabled="experienceBusy"
+                    @click="editExperience(
+                      experience.id,
+                      experience.title,
+                      experience.content,
+                      experience.rating
+                    )"
+                  >
+                    Modifier
+                  </button>
+
+                  <button
+                    type="button"
+                    :disabled="experienceBusy"
+                    @click="removeExperience(experience.id)"
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              </article>
+
+              <button
+                v-if="experiencesHasMore"
+                type="button"
+                :disabled="experiencesLoadingMore"
+                @click="loadMoreExperiences"
+              >
+                {{ experiencesLoadingMore ? 'Chargement...' : 'Voir plus' }}
+              </button>
+            </template>
+
+            <div v-else class="empty-experiences">
               <span class="empty-icon" aria-hidden="true">🎬</span>
               <h3>Aucune expérience publiée</h3>
               <p>Les expériences de cinéma apparaîtront ici.</p>
@@ -145,31 +256,82 @@ import { useRoute, useRouter } from 'vue-router';
 
 import BottomNavigation from '@/components/layout/BottomNavigation.vue';
 import { useAuth } from '@/composables/useAuth';
-import { deleteAvatar, discardUploadedAvatar, uploadAvatar } from '@/services/avatarService';
+
+import {
+  deleteAvatar,
+  discardUploadedAvatar,
+  uploadAvatar,
+} from '@/services/avatarService';
+
 import {
   getUserProfileByUid,
   getUserProfileByUsername,
   updateUserProfile,
 } from '@/services/userService';
+
+import {
+  deleteExperience as deleteExperienceRecord,
+  getUserExperiences,
+  getUserExperienceCount,
+  updateExperience as updateExperienceRecord,
+} from '@/services/experienceService';
+
+import {
+  followUser,
+  getFollowCounts,
+  isFollowing,
+  unfollowUser,
+} from '@/services/followService';
+
 import type { UserSearchResult } from '@/types/user';
+import type { Experience } from '@/types/experience';
+import type {
+  QueryDocumentSnapshot,
+  DocumentData,
+} from 'firebase/firestore';
 
 const route = useRoute();
 const router = useRouter();
 const { currentUser } = useAuth();
 
 const profile = ref<UserSearchResult | null>(null);
+
 const isLoading = ref(true);
 const errorMessage = ref('');
 const avatarFailed = ref(false);
+
 const isEditing = ref(false);
 const isSaving = ref(false);
+
 const draftDisplayName = ref('');
 const draftBio = ref('');
+
 const selectedAvatarFile = ref<File | null>(null);
 const avatarPreviewUrl = ref('');
 const removeAvatar = ref(false);
+
 const editError = ref('');
 const editSuccess = ref('');
+
+const experiences = ref<Experience[]>([]);
+const experiencesLoading = ref(false);
+const experiencesLoadingMore = ref(false);
+const experiencesHasMore = ref(false);
+const experiencesError = ref('');
+const experienceBusy = ref(false);
+
+const experienceCursor =
+  ref<QueryDocumentSnapshot<DocumentData> | null>(null);
+
+const profileStats = ref<{
+  experienceCount: number;
+  followerCount: number;
+  followingCount: number;
+} | null>(null);
+
+const following = ref(false);
+const followLoading = ref(false);
+const followError = ref('');
 
 const isOwner = computed(() =>
   Boolean(profile.value && currentUser.value?.uid === profile.value.uid)
@@ -179,6 +341,177 @@ const avatarInitial = computed(() =>
   profile.value?.displayName.trim().charAt(0).toLocaleUpperCase() || '?'
 );
 
+// Chargement des expériences avec pagination.
+async function loadExperiences(
+  uid: string,
+  append = false
+): Promise<void> {
+  if (append) {
+    experiencesLoadingMore.value = true;
+  } else {
+    experiencesLoading.value = true;
+    experiencesError.value = '';
+    experiences.value = [];
+    experienceCursor.value = null;
+  }
+
+  try {
+    const page = await getUserExperiences(
+      uid,
+      append ? experienceCursor.value : null
+    );
+
+    experiences.value = append
+      ? [...experiences.value, ...page.items]
+      : page.items;
+
+    experienceCursor.value = page.cursor;
+    experiencesHasMore.value = page.hasMore;
+  } catch (cause) {
+    experiencesError.value =
+      cause instanceof Error
+        ? cause.message
+        : 'Impossible de charger les expériences.';
+  } finally {
+    experiencesLoading.value = false;
+    experiencesLoadingMore.value = false;
+  }
+}
+
+async function loadMoreExperiences(): Promise<void> {
+  if (profile.value && !experiencesLoadingMore.value) {
+    await loadExperiences(profile.value.uid, true);
+  }
+}
+
+function openFollowList(relation: 'followers' | 'following'): void {
+  if (!profile.value) return;
+
+  void router.push({
+    name: relation === 'followers' ? 'Followers' : 'Following',
+    params: { username: profile.value.username },
+  });
+}
+
+// Chargement des statistiques sociales et du nombre total d'expériences.
+async function refreshSocial(uid: string): Promise<void> {
+  followError.value = '';
+
+  try {
+    const [counts, experienceCount, followingState] = await Promise.all([
+      getFollowCounts(uid),
+      getUserExperienceCount(uid),
+      currentUser.value && currentUser.value.uid !== uid
+        ? isFollowing(uid)
+        : Promise.resolve(false),
+    ]);
+
+    profileStats.value = {
+      ...counts,
+      experienceCount,
+    };
+
+    following.value = followingState;
+  } catch (cause) {
+    followError.value =
+      cause instanceof Error
+        ? cause.message
+        : 'Impossible de charger les statistiques du profil.';
+  }
+}
+
+// Suivre ou ne plus suivre un utilisateur.
+async function toggleFollow(): Promise<void> {
+  if (!profile.value || followLoading.value || !currentUser.value) {
+    return;
+  }
+
+  followLoading.value = true;
+  followError.value = '';
+
+  try {
+    if (following.value) {
+      await unfollowUser(profile.value.uid);
+    } else {
+      await followUser(profile.value.uid);
+    }
+
+    await refreshSocial(profile.value.uid);
+  } catch (cause) {
+    followError.value =
+      cause instanceof Error
+        ? cause.message
+        : 'Action impossible.';
+  } finally {
+    followLoading.value = false;
+  }
+}
+
+// Modifier une expérience.
+async function editExperience(
+  id: string,
+  oldTitle: string,
+  oldContent: string,
+  oldRating: number
+): Promise<void> {
+  const title = window.prompt('Titre du film', oldTitle);
+  if (title === null) return;
+
+  const content = window.prompt('Ton expérience', oldContent);
+  if (content === null) return;
+
+  const rating = Number(
+    window.prompt('Note de 1 à 5', String(oldRating))
+  );
+
+  experienceBusy.value = true;
+
+  try {
+    await updateExperienceRecord(id, {
+      title,
+      content,
+      rating,
+    });
+
+    await loadExperiences(profile.value!.uid);
+    await refreshSocial(profile.value!.uid);
+  } catch (cause) {
+    experiencesError.value =
+      cause instanceof Error
+        ? cause.message
+        : 'Modification impossible.';
+  } finally {
+    experienceBusy.value = false;
+  }
+}
+
+// Supprimer une expérience.
+async function removeExperience(id: string): Promise<void> {
+  if (
+    !profile.value ||
+    experienceBusy.value ||
+    !window.confirm('Supprimer cette expérience ?')
+  ) {
+    return;
+  }
+
+  experienceBusy.value = true;
+
+  try {
+    await deleteExperienceRecord(id);
+    await loadExperiences(profile.value.uid);
+    await refreshSocial(profile.value.uid);
+  } catch (cause) {
+    experiencesError.value =
+      cause instanceof Error
+        ? cause.message
+        : 'Suppression impossible.';
+  } finally {
+    experienceBusy.value = false;
+  }
+}
+
+// Ouvrir ou fermer le formulaire de modification.
 function toggleEditForm(): void {
   if (!profile.value || !isOwner.value) return;
 
@@ -189,7 +522,9 @@ function toggleEditForm(): void {
 
   draftDisplayName.value = profile.value.displayName;
   draftBio.value = profile.value.bio ?? '';
+
   clearSelectedAvatar();
+
   removeAvatar.value = false;
   editError.value = '';
   editSuccess.value = '';
@@ -205,7 +540,10 @@ function cancelEdit(): void {
 }
 
 function clearSelectedAvatar(): void {
-  if (avatarPreviewUrl.value) URL.revokeObjectURL(avatarPreviewUrl.value);
+  if (avatarPreviewUrl.value) {
+    URL.revokeObjectURL(avatarPreviewUrl.value);
+  }
+
   avatarPreviewUrl.value = '';
   selectedAvatarFile.value = null;
 }
@@ -213,10 +551,14 @@ function clearSelectedAvatar(): void {
 function handleAvatarSelection(event: Event): void {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
+
   clearSelectedAvatar();
+
   if (!file) return;
+
   selectedAvatarFile.value = file;
   avatarPreviewUrl.value = URL.createObjectURL(file);
+
   removeAvatar.value = false;
   editError.value = '';
 }
@@ -226,12 +568,16 @@ function markAvatarForRemoval(): void {
   removeAvatar.value = true;
 }
 
+// Enregistrer les modifications du profil.
 async function saveProfile(): Promise<void> {
-  if (!profile.value || !isOwner.value || isSaving.value) return;
+  if (!profile.value || !isOwner.value || isSaving.value) {
+    return;
+  }
 
   editError.value = '';
   editSuccess.value = '';
   isSaving.value = true;
+
   let uploadedAvatarUrl: string | null = null;
 
   try {
@@ -239,7 +585,11 @@ async function saveProfile(): Promise<void> {
     let nextAvatarUrl = oldAvatarUrl;
 
     if (selectedAvatarFile.value) {
-      uploadedAvatarUrl = await uploadAvatar(profile.value.uid, selectedAvatarFile.value);
+      uploadedAvatarUrl = await uploadAvatar(
+        profile.value.uid,
+        selectedAvatarFile.value
+      );
+
       nextAvatarUrl = uploadedAvatarUrl;
     } else if (removeAvatar.value) {
       nextAvatarUrl = null;
@@ -252,12 +602,14 @@ async function saveProfile(): Promise<void> {
     };
 
     await updateUserProfile(profile.value.uid, updates);
+
     profile.value = {
       ...profile.value,
       displayName: updates.displayName.trim(),
       avatarUrl: updates.avatarUrl,
       bio: updates.bio.trim(),
     };
+
     avatarFailed.value = false;
     editSuccess.value = 'Ton profil a été mis à jour.';
     isEditing.value = false;
@@ -266,47 +618,83 @@ async function saveProfile(): Promise<void> {
       try {
         await deleteAvatar(profile.value.uid, oldAvatarUrl);
       } catch (cleanupError) {
-        console.error('Le profil est à jour, mais l’ancien avatar reste dans Supabase :', cleanupError);
-        editSuccess.value = 'Profil mis à jour. L’ancien avatar n’a pas pu être supprimé ; réessaie plus tard.';
+        console.error(
+          'Le profil est à jour, mais l’ancien avatar reste dans Supabase :',
+          cleanupError
+        );
+
+        editSuccess.value =
+          'Profil mis à jour. L’ancien avatar n’a pas pu être supprimé ; réessaie plus tard.';
       }
     }
+
     clearSelectedAvatar();
     removeAvatar.value = false;
   } catch (error) {
-    if (uploadedAvatarUrl && profile.value?.avatarUrl !== uploadedAvatarUrl) {
+    if (
+      uploadedAvatarUrl &&
+      profile.value?.avatarUrl !== uploadedAvatarUrl
+    ) {
       try {
-        await discardUploadedAvatar(profile.value.uid, uploadedAvatarUrl);
+        await discardUploadedAvatar(
+          profile.value.uid,
+          uploadedAvatarUrl
+        );
       } catch (cleanupError) {
-        console.error('Impossible de nettoyer le nouvel avatar après l’échec :', cleanupError);
+        console.error(
+          'Impossible de nettoyer le nouvel avatar après l’échec :',
+          cleanupError
+        );
       }
     }
-    console.error('Erreur lors de la modification du profil :', error);
-    editError.value = error instanceof Error
-      ? error.message
-      : 'Impossible d’enregistrer les modifications. Réessaie.';
+
+    console.error(
+      'Erreur lors de la modification du profil :',
+      error
+    );
+
+    editError.value =
+      error instanceof Error
+        ? error.message
+        : 'Impossible d’enregistrer les modifications. Réessaie.';
   } finally {
     isSaving.value = false;
   }
 }
 
+// Chargement du profil selon l'URL ou l'utilisateur connecté.
 let requestId = 0;
 
 watch(
   [() => route.params.username, currentUser],
   async ([username]) => {
     const currentRequest = ++requestId;
+
     isLoading.value = true;
     errorMessage.value = '';
+
     isEditing.value = false;
     editError.value = '';
     editSuccess.value = '';
+
     profile.value = null;
+    profileStats.value = null;
+    following.value = false;
+    followError.value = '';
+
+    experiences.value = [];
+    experiencesHasMore.value = false;
+    experienceCursor.value = null;
+
     clearSelectedAvatar();
     removeAvatar.value = false;
     avatarFailed.value = false;
 
     try {
-      const routeUsername = Array.isArray(username) ? username[0] : username;
+      const routeUsername = Array.isArray(username)
+        ? username[0]
+        : username;
+
       const loadedProfile = routeUsername
         ? await getUserProfileByUsername(routeUsername)
         : currentUser.value
@@ -316,15 +704,28 @@ watch(
       if (currentRequest === requestId) {
         profile.value = loadedProfile;
 
+        if (loadedProfile) {
+          await Promise.all([
+            loadExperiences(loadedProfile.uid),
+            refreshSocial(loadedProfile.uid),
+          ]);
+        }
+
         if (!routeUsername && loadedProfile) {
           void router.replace({
             name: 'Profile',
-            params: { username: loadedProfile.username },
+            params: {
+              username: loadedProfile.username,
+            },
           });
         }
       }
     } catch (error) {
-      console.error('Erreur lors du chargement du profil :', error);
+      console.error(
+        'Erreur lors du chargement du profil :',
+        error
+      );
+
       if (currentRequest === requestId) {
         errorMessage.value =
           'Impossible de charger ce profil. Vérifie ta connexion et réessaie.';
@@ -455,6 +856,14 @@ watch(
   font-size: 14px;
 }
 
+.profile-bio {
+  margin-top: 12px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
 .edit-profile-button {
   margin-top: 20px;
   padding: 10px 18px;
@@ -464,11 +873,21 @@ watch(
   color: var(--color-text);
   font-size: 14px;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .edit-profile-button:hover,
 .cancel-button:hover {
   background: var(--color-surface-hover);
+}
+
+.follow-button {
+  min-width: 150px;
+}
+
+.follow-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .edit-profile-form {
@@ -568,6 +987,26 @@ watch(
   color: var(--color-text);
   font-size: 19px;
   font-weight: 700;
+}
+
+.profile-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  margin-bottom: 18px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.profile-stats button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .empty-experiences,

@@ -1,7 +1,9 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
     function signedIn() {
       return request.auth != null;
     }
@@ -22,40 +24,46 @@ service cloud.firestore {
       return bio is string && bio.size() <= 500;
     }
 
-    function validProfile(data) {
-      return data.keys().hasAll([
-          'username',
-          'displayName',
-          'avatarUrl',
-          'createdAt'
-        ])
-        && data.keys().hasOnly([
-          'username',
-          'displayName',
-          'avatarUrl',
-          'createdAt'
-        ])
-        && validUsername(data.username)
-        && data.displayName is string
-        && data.displayName.size() >= 1
-        && data.displayName.size() <= 80
-        && validAvatarUrl(data.avatarUrl)
-        && data.createdAt is timestamp;
+    function validExperience(data) {
+      return data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 10000
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5;
     }
 
+    // PROFILS UTILISATEURS
     match /users/{uid} {
-      // Public profiles support search and public profile pages.
       allow get, list: if true;
 
-      // Signup creates the profile and username reservation atomically.
       allow create: if signedIn()
         && request.auth.uid == uid
-        && validProfile(request.resource.data)
+        && request.resource.data.keys().hasAll([
+          'username',
+          'displayName',
+          'avatarUrl',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'username',
+          'displayName',
+          'avatarUrl',
+          'createdAt'
+        ])
+        && validUsername(request.resource.data.username)
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 80
+        && validAvatarUrl(request.resource.data.avatarUrl)
+        && request.resource.data.createdAt is timestamp
         && getAfter(
           /databases/$(database)/documents/usernames/$(request.resource.data.username)
         ).data.uid == uid;
 
-      // Owners may edit their display name, avatar, and bio.
       allow update: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
@@ -66,16 +74,57 @@ service cloud.firestore {
         && validAvatarUrl(request.resource.data.avatarUrl)
         && validBio(request.resource.data.bio);
 
-      // Profile deletion needs a dedicated server-side flow.
       allow delete: if false;
+
+      // ABONNEMENTS
+      match /following/{targetUid} {
+        allow get, list: if true;
+
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && uid != targetUid
+          && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+          && request.resource.data.uid == targetUid
+          && request.resource.data.createdAt is timestamp
+          && exists(
+            /databases/$(database)/documents/users/$(targetUid)
+          )
+          && getAfter(
+            /databases/$(database)/documents/users/$(targetUid)/followers/$(uid)
+          ).data.uid == uid;
+
+        allow delete: if signedIn()
+          && request.auth.uid == uid;
+
+        allow update: if false;
+      }
+
+      // ABONNÉS
+      match /followers/{followerUid} {
+        allow get, list: if true;
+
+        allow create: if signedIn()
+          && request.auth.uid == followerUid
+          && uid != followerUid
+          && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+          && request.resource.data.uid == followerUid
+          && request.resource.data.createdAt is timestamp
+          && getAfter(
+            /databases/$(database)/documents/users/$(followerUid)/following/$(uid)
+          ).data.uid == uid;
+
+        allow delete: if signedIn()
+          && request.auth.uid == followerUid;
+
+        allow update: if false;
+      }
     }
 
+    // RÉSERVATION DES USERNAMES
     match /usernames/{username} {
-      // Resolve a known username, but do not allow collection enumeration.
       allow get: if true;
       allow list: if false;
 
-      // The matching profile must be created in the same transaction.
       allow create: if signedIn()
         && validUsername(username)
         && request.resource.data.keys().hasOnly(['uid'])
@@ -84,8 +133,37 @@ service cloud.firestore {
           /databases/$(database)/documents/users/$(request.auth.uid)
         ).data.username == username;
 
-      // Usernames remain immutable to preserve uniqueness.
       allow update, delete: if false;
+    }
+
+    // EXPÉRIENCES
+    match /experiences/{experienceId} {
+      allow get, list: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'authorUid',
+          'title',
+          'content',
+          'rating',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.authorUid == request.auth.uid
+        && validExperience(request.resource.data)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+
+      allow update: if signedIn()
+        && resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorUid == resource.data.authorUid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['title', 'content', 'rating', 'updatedAt'])
+        && validExperience(request.resource.data)
+        && request.resource.data.updatedAt is timestamp;
+
+      allow delete: if signedIn()
+        && resource.data.authorUid == request.auth.uid;
     }
   }
 }
