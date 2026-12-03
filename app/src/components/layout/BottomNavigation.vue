@@ -22,15 +22,16 @@
       <span class="nav-label">Notifications</span>
     </a>
 
-    <a href="/profile" class="nav-item">
+    <RouterLink to="/profile" class="nav-item">
       <span class="nav-icon">♙</span>
       <span class="nav-label">Profil</span>
-    </a>
+    </RouterLink>
 
   </nav>
 </template>
 
 <script setup lang="ts">
+import { RouterLink } from 'vue-router';
 </script>
 
 <style scoped>

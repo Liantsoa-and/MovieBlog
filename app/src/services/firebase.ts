@@ -1,6 +1,7 @@
 
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 // Configuration du projet Firebase
 const firebaseConfig = {
@@ -19,5 +20,8 @@ const app = getApps().length > 0
 
 // Initialisation de Firebase Authentication
 export const auth = getAuth(app);
+
+// Initialisation de Cloud Firestore
+export const db = getFirestore(app);
 
 export default app;

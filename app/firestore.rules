@@ -1,0 +1,169 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validUsername(username) {
+      return username is string
+        && username.matches('^[a-z0-9._]{1,30}$');
+    }
+
+    function validAvatarUrl(avatarUrl) {
+      return avatarUrl == null
+        || (avatarUrl is string
+          && avatarUrl.size() <= 2048
+          && avatarUrl.matches('^https://[a-z0-9-]+[.]supabase[.]co/storage/v1/object/public/avatars/[^?#]+$'));
+    }
+
+    function validBio(bio) {
+      return bio is string && bio.size() <= 500;
+    }
+
+    function validExperience(data) {
+      return data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 10000
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5;
+    }
+
+    // PROFILS UTILISATEURS
+    match /users/{uid} {
+      allow get, list: if true;
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasAll([
+          'username',
+          'displayName',
+          'avatarUrl',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'username',
+          'displayName',
+          'avatarUrl',
+          'createdAt'
+        ])
+        && validUsername(request.resource.data.username)
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 80
+        && validAvatarUrl(request.resource.data.avatarUrl)
+        && request.resource.data.createdAt is timestamp
+        && getAfter(
+          /databases/$(database)/documents/usernames/$(request.resource.data.username)
+        ).data.uid == uid;
+
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'avatarUrl', 'bio'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 80
+        && validAvatarUrl(request.resource.data.avatarUrl)
+        && validBio(request.resource.data.bio);
+
+      allow delete: if false;
+
+      // ABONNEMENTS
+      match /following/{targetUid} {
+        allow get, list: if true;
+
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && uid != targetUid
+          && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+          && request.resource.data.uid == targetUid
+          && request.resource.data.createdAt is timestamp
+          && exists(
+            /databases/$(database)/documents/users/$(targetUid)
+          )
+          && getAfter(
+            /databases/$(database)/documents/users/$(targetUid)/followers/$(uid)
+          ).data.uid == uid;
+
+        allow delete: if signedIn()
+          && request.auth.uid == uid;
+
+        allow update: if false;
+      }
+
+      // ABONNÉS
+      match /followers/{followerUid} {
+        allow get, list: if true;
+
+        allow create: if signedIn()
+          && request.auth.uid == followerUid
+          && uid != followerUid
+          && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+          && request.resource.data.uid == followerUid
+          && request.resource.data.createdAt is timestamp
+          && getAfter(
+            /databases/$(database)/documents/users/$(followerUid)/following/$(uid)
+          ).data.uid == uid;
+
+        allow delete: if signedIn()
+          && request.auth.uid == followerUid;
+
+        allow update: if false;
+      }
+    }
+
+    // RÉSERVATION DES USERNAMES
+    match /usernames/{username} {
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if signedIn()
+        && validUsername(username)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.username == username;
+
+      allow update, delete: if false;
+    }
+
+    // EXPÉRIENCES
+    match /experiences/{experienceId} {
+      allow get, list: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'authorUid',
+          'title',
+          'content',
+          'rating',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.authorUid == request.auth.uid
+        && validExperience(request.resource.data)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+
+      allow update: if signedIn()
+        && resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorUid == resource.data.authorUid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['title', 'content', 'rating', 'updatedAt'])
+        && validExperience(request.resource.data)
+        && request.resource.data.updatedAt is timestamp;
+
+      allow delete: if signedIn()
+        && resource.data.authorUid == request.auth.uid;
+    }
+  }
+}

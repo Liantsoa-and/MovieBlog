@@ -9,13 +9,14 @@
           <p>Partage ton ressenti après avoir regardé un film.</p>
         </header>
 
-        <form class="publish-form">
+        <form class="publish-form" @submit.prevent="publish">
 
           <!-- Sélection du film -->
           <div class="form-group">
             <label for="movie">Film</label>
             <input
               id="movie"
+              v-model="title"
               type="text"
               placeholder="Ex : Interstellar"
             />
@@ -31,6 +32,8 @@
                 :key="star"
                 class="rating-star"
                 :class="{ selected: star <= rating }"
+                role="button"
+                tabindex="0"
                 @click="rating = star"
               >
                 ★
@@ -47,6 +50,7 @@
             <label for="description">Ton expérience</label>
             <textarea
               id="description"
+              v-model="content"
               rows="6"
               placeholder="Qu'as-tu pensé de ce film ? Raconte ton expérience..."
             ></textarea>
@@ -71,8 +75,10 @@
           </div>
 
           <!-- Publication -->
-          <button type="button" class="publish-button">
-            Publier mon expérience
+          <p v-if="error" role="alert">{{ error }}</p>
+          <p v-if="success" role="status">{{ success }}</p>
+          <button type="submit" class="publish-button" :disabled="saving">
+            {{ saving ? 'Publication...' : 'Publier mon expérience' }}
           </button>
 
         </form>
@@ -85,10 +91,33 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { createExperience } from '@/services/experienceService';
 import { IonPage, IonContent } from '@ionic/vue';
 import BottomNavigation from '@/components/layout/BottomNavigation.vue';
 
 const rating = ref(0);
+const title = ref('');
+const content = ref('');
+const error = ref('');
+const success = ref('');
+const saving = ref(false);
+const router = useRouter();
+
+async function publish(): Promise<void> {
+  if (saving.value) return;
+  error.value = '';
+  saving.value = true;
+  try {
+    await createExperience({ title: title.value, content: content.value, rating: rating.value });
+    success.value = 'Ton expérience a été publiée.';
+    await router.push('/profile');
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'La publication a échoué.';
+  } finally {
+    saving.value = false;
+  }
+}
 </script>
 
 <style scoped>

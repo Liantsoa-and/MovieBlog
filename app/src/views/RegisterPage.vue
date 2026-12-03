@@ -16,6 +16,18 @@
             <ion-input type="email" label="Adresse e-mail" label-placement="floating" v-model="email"
               placeholder="exemple@email.com"></ion-input>
           </ion-item>
+          <ion-item>
+  <ion-input
+    type="text"
+    label="Nom d'utilisateur"
+    label-placement="floating"
+    v-model="username"
+    placeholder="exemple_username"
+    :maxlength="30"
+    autocapitalize="off"
+    autocomplete="username"
+  ></ion-input>
+</ion-item>
 
           <ion-item>
             <ion-input :type="showPassword ? 'text' : 'password'" label="Mot de passe" label-placement="floating"
@@ -55,16 +67,23 @@ import {
   IonButton,
   IonIcon
 } from '@ionic/vue';
+
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuth } from '@/composables/useAuth';
 import { eye, eyeOff } from 'ionicons/icons';
+import {
+  normalizeUsername,
+  validateUsername
+} from '@/services/userService';
 
 const router = useRouter();
 const { register } = useAuth();
 
 const email = ref('');
+const username = ref('');
 const password = ref('');
+
 const errorMessage = ref('');
 const isSubmitting = ref(false);
 const showPassword = ref(false);
@@ -73,34 +92,67 @@ const handleRegister = async () => {
   errorMessage.value = '';
 
   const normalizedEmail = email.value.trim();
+  const normalizedUsername = normalizeUsername(username.value);
 
-  if (!normalizedEmail || !password.value) {
+  // Vérification des champs
+  if (!normalizedEmail || !normalizedUsername || !password.value) {
     errorMessage.value = 'Veuillez remplir tous les champs.';
     return;
   }
 
+  // Vérification du format du username
+  if (!validateUsername(username.value.trim())) {
+    errorMessage.value =
+      'Le username doit contenir entre 1 et 30 caractères : lettres, chiffres, points ou underscores.';
+    return;
+  }
+
+  // Vérification du mot de passe
   if (password.value.length < 6) {
-    errorMessage.value = 'Le mot de passe doit contenir au moins 6 caractères.';
+    errorMessage.value =
+      'Le mot de passe doit contenir au moins 6 caractères.';
     return;
   }
 
   isSubmitting.value = true;
 
   try {
-    await register(normalizedEmail, password.value);
-    await router.push('/home');
-  } catch (error: unknown) {
-    const code = (error as { code?: string }).code;
+    // Création du compte et du profil Firestore
+    await register(
+      normalizedEmail,
+      password.value,
+      normalizedUsername
+    );
 
-    if (code === 'auth/invalid-email') {
+    await router.push('/home');
+
+  } catch (error: unknown) {
+    const firebaseError = error as {
+      code?: string;
+      message?: string;
+    };
+
+    if (firebaseError.code === 'auth/invalid-email') {
       errorMessage.value = 'Adresse e-mail invalide.';
-    } else if (code === 'auth/email-already-in-use') {
-      errorMessage.value = 'Un compte existe déjà avec cette adresse e-mail.';
-    } else if (code === 'auth/weak-password') {
+
+    } else if (firebaseError.code === 'auth/email-already-in-use') {
+      errorMessage.value =
+        'Un compte existe déjà avec cette adresse e-mail.';
+
+    } else if (firebaseError.code === 'auth/weak-password') {
       errorMessage.value = 'Le mot de passe est trop faible.';
+
+    } else if (firebaseError.message?.includes('username est déjà utilisé')) {
+      errorMessage.value = 'Ce nom d’utilisateur est déjà pris.';
+
+    } else if (firebaseError.message?.includes('username')) {
+      errorMessage.value = firebaseError.message;
+
     } else {
-      errorMessage.value = 'La création du compte a échoué. Veuillez réessayer.';
+      errorMessage.value =
+        'La création du compte a échoué. Veuillez réessayer.';
     }
+
   } finally {
     isSubmitting.value = false;
   }
