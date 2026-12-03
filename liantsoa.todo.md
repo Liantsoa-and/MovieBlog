@@ -20,7 +20,7 @@ Le service `app/src/services/userService.ts` crée actuellement `users/{uid}` av
 | --- | --- |
 | `username` | Identifiant public unique, normalisé en minuscules |
 | `displayName` | Nom affiché dans l’application |
-| `avatarUrl` | Référence d’avatar Supabase (URL signée temporaire ou chemin, selon l’implémentation), ou `null` |
+| `avatarUrl` | URL publique Supabase de l’avatar, ou `null` |
 | `createdAt` | Date de création Firestore |
 
 L’inscription crée le compte Firebase Auth puis le document de profil et la réservation du username. Si la création du profil échoue, `useAuth` tente de supprimer le compte Auth créé.
@@ -95,28 +95,50 @@ Pour la première version, charger le profil avec `getUserProfileByUsername(user
 
 - [x] Permettre au propriétaire de modifier `displayName` et `avatarUrl` ; ne pas exposer le formulaire d’édition sur le profil d’un autre utilisateur.
 - [x] Ajouter dans `userService.ts` une fonction de mise à jour limitée aux champs autorisés et appliquer les mêmes restrictions dans les règles Firestore.
-- [x] Décider de l’architecture avatar : Supabase Storage privé pour les images, Firestore pour la référence, Firebase Authentication pour l’identité. Ne jamais stocker l’image brute dans Firestore.
-- [ ] Mettre à jour `app/firestore.rules` pour autoriser `avatarUrl` comme référence Supabase, plutôt que d’exiger une URL HTTPS saisie librement.
+- [x] Décider de l’architecture avatar : bucket Supabase Storage public pour les images, Firestore pour l’URL publique, Firebase Authentication pour l’identité. Ne jamais stocker l’image brute dans Firestore.
+- [x] Mettre à jour `app/firestore.rules` pour autoriser `avatarUrl` comme URL publique du bucket Supabase `avatars`, plutôt qu’une URL arbitraire.
 - [ ] Tester dans le navigateur : propriétaire peut modifier son profil, visiteur ne voit pas le formulaire, nom vide refusé, avatar ajoutable/remplaçable/supprimable.
 - [x] Ajouter `bio` au modèle et au document Firestore seulement lorsque le formulaire et l’affichage de la bio sont implémentés.
 - [ ] Décider plus tard si le changement de username est pris en charge ; il doit mettre à jour de façon atomique `usernames` et `users` et gérer les collisions.
 
-**Décision avatar pour le MVP :** l’utilisateur choisit, ajoute, remplace ou supprime une photo depuis son appareil. Supabase Storage stocke les images dans un bucket privé `avatars`, organisé par UID utilisateur ; Firestore ne stocke que la référence (`avatarUrl` selon le schéma actuel) ou `null`, jamais les données binaires. Firebase Authentication reste la source d’identité. Les membres connectés peuvent afficher les avatars, tandis que les utilisateurs extérieurs ne peuvent pas y accéder. Seul le propriétaire peut écrire ou supprimer ses fichiers. L’accès sera protégé par les politiques de stockage Supabase et l’intégration Firebase Auth, avec validation du type MIME et de la taille. Les URLs signées étant temporaires, l’application doit pouvoir les renouveler. La raison du choix est d’éviter l’obligation du forfait Blaze de Firebase Storage pour ce projet.
+**Décision avatar pour le MVP :** l’utilisateur choisit, ajoute, remplace ou supprime une photo depuis son appareil. Supabase Storage stocke les images dans le bucket public `avatars`, sous un chemin par UID. Firestore conserve uniquement l’URL publique (`avatarUrl`) ou `null`, jamais les données binaires. Firebase Authentication reste la source d’identité ; les politiques Storage protègent l’écriture et la suppression afin que seul le propriétaire gère les fichiers de son espace. Les avatars étant publics, toute personne qui possède leur URL peut les consulter. Les règles Supabase et la configuration du bucket limitent les formats à JPEG, PNG et WebP et la taille à 5 Mo. Supabase évite l’obligation du forfait Blaze de Firebase Storage pour ce projet.
 
 ### TODO — avatars Supabase Storage
 
-- [x] Créer/configurer un projet Supabase et le bucket privé `avatars`.
-- [x] Configurer et vérifier l’intégration Firebase Authentication dans Supabase afin de valider les jetons Firebase.
-- [x] Définir les formats image acceptés et la taille maximale autorisée.
-- [x] Configurer les politiques RLS Storage : lecture aux membres MovieBlog authentifiés, écriture/suppression uniquement dans `avatars/{uid}/...` par le propriétaire, validation du type et de la taille.
-- [x] Installer et configurer le SDK Supabase dans l’application Vue/Ionic sans exposer de clé privilégiée côté client.
-- [ ] Créer un service avatar dédié pour téléverser, générer/renouveler les URLs signées, remplacer et supprimer les fichiers.
-- [ ] Remplacer la saisie d’URL actuelle par le sélecteur de photo local, avec aperçu et états de progression et d’erreur.
-- [ ] À l’ajout, téléverser d’abord l’image puis enregistrer sa référence dans `users/{uid}.avatarUrl`.
-- [ ] À l’affichage, générer des URLs signées pour les chemins stockés et renouveler les URLs expirées ; ne pas traiter une URL signée comme une référence permanente.
-- [ ] Au remplacement, téléverser avec un nom unique, mettre à jour la référence Firestore, puis supprimer l’ancien fichier.
-- [ ] À la suppression, supprimer le fichier Supabase puis mettre `avatarUrl` à `null` dans Firestore ; gérer les échecs afin d’éviter les références orphelines.
-- [ ] Vérifier les scénarios ajout/remplacement/suppression, les accès entre deux comptes, le refus des membres non connectés, des mauvais formats et des fichiers trop volumineux, ainsi que le renouvellement des URLs signées.
+#### Déjà réalisé
+
+- [x] Créer le projet Supabase et le bucket public `avatars`.
+- [x] Configurer une taille maximale de 5 Mo et les formats JPEG, PNG et WebP.
+- [x] Configurer l’intégration Firebase Authentication avec Supabase.
+- [x] Créer les quatre politiques Storage pour protéger les opérations sur les avatars.
+- [x] Installer `@supabase/supabase-js` et configurer `app/src/services/supabase.ts`.
+- [x] Créer `app/src/services/avatarService.ts` avec validation, upload vers un chemin UID, récupération de l’URL publique et suppression de base.
+- [x] Vérifier que `npm run build` fonctionne pour l’état actuel du projet.
+
+#### À faire — service et profil
+
+- [x] Vérifier/compléter `avatarService.ts` : valider les types JPEG/PNG/WebP et la taille de 5 Mo, téléverser, récupérer l’URL publique, supprimer et afficher des erreurs compréhensibles.
+- [x] Employer un nom de fichier unique par upload afin d’éviter le cache et de conserver l’ancienne photo jusqu’à confirmation de la nouvelle.
+- [x] Vérifier que les politiques Supabase n’autorisent chaque utilisateur à modifier/supprimer que les fichiers sous son propre UID ; ne pas se fier à une vérification côté client.
+- [x] Remplacer dans `ProfilePage.vue` le champ URL par un sélecteur de fichier local.
+- [x] Ajouter un aperçu de la photo sélectionnée, un bouton de retrait, un indicateur d’enregistrement et des messages de succès/erreur.
+- [x] Envoyer la photo vers Supabase, enregistrer son URL publique dans Firestore et actualiser immédiatement l’avatar affiché.
+- [x] Conserver l’avatar existant si aucune nouvelle photo n’est sélectionnée ; mettre `avatarUrl` à `null` uniquement après retrait explicite.
+- [x] Gérer le remplacement dans l’ordre upload → mise à jour Firestore → suppression de l’ancien fichier ; si l’upload ou Firestore échoue, conserver l’ancien avatar.
+- [x] Signaler les échecs de suppression Storage et nettoyer le nouvel upload si la sauvegarde Firestore échoue.
+- [x] Vérifier `userService.ts` et ses types : garder `avatarUrl: string | null`, accepter `null`, ne modifier que les champs de profil gérés par le formulaire et rejeter les URLs qui ne viennent pas du bucket attendu.
+- [x] Vérifier `UserProfile` et `UserProfileUpdate` dans `app/src/types/user.ts` ; les types contenaient déjà les champs requis.
+- [x] Mettre à jour `app/firestore.rules` pour valider une URL du bucket public Supabase et limiter la modification au propriétaire.
+
+#### À faire — affichage et vérification
+
+- [x] Vérifier les avatars dans `ProfilePage.vue`, `SearchPage.vue` et `UserResultCard.vue`, ainsi que les autres vues de profils réels.
+- [x] Tester le premier avatar, les uploads JPEG/PNG/WebP, le refus d’un mauvais format et d’un fichier supérieur à 5 Mo.
+- [x] Tester la persistance après actualisation et l’affichage du profil depuis un autre compte.
+- [x] Tester remplacement et suppression ; vérifier que l’ancien fichier est supprimé et que l’avatar reste intact si le nouvel upload échoue.
+- [x] Vérifier les permissions Storage avec plusieurs comptes et confirmer que les fichiers restent accessibles publiquement via leur URL, conformément au choix d’un bucket public.
+- [x] Exécuter `npm run build` et corriger les erreurs de compilation.
+- [x] Tester dans le navigateur et sur Android si possible.
 
 ### TODO — expériences et relations sociales (après le MVP)
 

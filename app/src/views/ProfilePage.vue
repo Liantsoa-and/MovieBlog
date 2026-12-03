@@ -68,16 +68,37 @@
             <textarea id="bio" v-model="draftBio" rows="4" maxlength="500" placeholder="Présente-toi en quelques mots..." />
             <p class="field-hint">500 caractères maximum. Ce texte sera visible sur ton profil public.</p>
 
-            <label for="avatar-url">URL de l’avatar</label>
-            <input
-              id="avatar-url"
-              v-model="draftAvatarUrl"
-              type="url"
-              maxlength="2048"
-              inputmode="url"
-              placeholder="https://exemple.com/mon-avatar.jpg"
-            />
-            <p class="field-hint">Utilise une image accessible avec une URL HTTPS. Laisse vide pour retirer l’avatar.</p>
+            <label for="avatar-file">Photo de profil</label>
+            <div class="avatar-editor">
+              <div class="avatar-preview" aria-label="Aperçu de l’avatar">
+                <img v-if="avatarPreviewUrl" :src="avatarPreviewUrl" alt="Aperçu de la photo sélectionnée" />
+                <img
+                  v-else-if="profile.avatarUrl && !avatarFailed && !removeAvatar"
+                  :src="profile.avatarUrl"
+                  :alt="`Avatar actuel de ${profile.displayName}`"
+                />
+                <span v-else aria-hidden="true">{{ avatarInitial }}</span>
+              </div>
+              <div class="avatar-editor-actions">
+                <input
+                  id="avatar-file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  :disabled="isSaving"
+                  @change="handleAvatarSelection"
+                />
+                <button
+                  v-if="profile.avatarUrl || selectedAvatarFile"
+                  class="remove-avatar-button"
+                  type="button"
+                  :disabled="isSaving"
+                  @click="markAvatarForRemoval"
+                >
+                  Retirer la photo
+                </button>
+              </div>
+            </div>
+            <p class="field-hint">JPEG, PNG ou WebP, 5 Mo maximum. Laisse la sélection vide pour garder l’avatar actuel.</p>
 
             <p v-if="editError" class="form-message error-message" role="alert">
               {{ editError }}
@@ -124,6 +145,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import BottomNavigation from '@/components/layout/BottomNavigation.vue';
 import { useAuth } from '@/composables/useAuth';
+import { deleteAvatar, discardUploadedAvatar, uploadAvatar } from '@/services/avatarService';
 import {
   getUserProfileByUid,
   getUserProfileByUsername,
@@ -142,8 +164,10 @@ const avatarFailed = ref(false);
 const isEditing = ref(false);
 const isSaving = ref(false);
 const draftDisplayName = ref('');
-const draftAvatarUrl = ref('');
 const draftBio = ref('');
+const selectedAvatarFile = ref<File | null>(null);
+const avatarPreviewUrl = ref('');
+const removeAvatar = ref(false);
 const editError = ref('');
 const editSuccess = ref('');
 
@@ -164,17 +188,42 @@ function toggleEditForm(): void {
   }
 
   draftDisplayName.value = profile.value.displayName;
-  draftAvatarUrl.value = profile.value.avatarUrl ?? '';
   draftBio.value = profile.value.bio ?? '';
+  clearSelectedAvatar();
+  removeAvatar.value = false;
   editError.value = '';
   editSuccess.value = '';
   isEditing.value = true;
 }
 
 function cancelEdit(): void {
+  clearSelectedAvatar();
+  removeAvatar.value = false;
   isEditing.value = false;
   editError.value = '';
   editSuccess.value = '';
+}
+
+function clearSelectedAvatar(): void {
+  if (avatarPreviewUrl.value) URL.revokeObjectURL(avatarPreviewUrl.value);
+  avatarPreviewUrl.value = '';
+  selectedAvatarFile.value = null;
+}
+
+function handleAvatarSelection(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  clearSelectedAvatar();
+  if (!file) return;
+  selectedAvatarFile.value = file;
+  avatarPreviewUrl.value = URL.createObjectURL(file);
+  removeAvatar.value = false;
+  editError.value = '';
+}
+
+function markAvatarForRemoval(): void {
+  clearSelectedAvatar();
+  removeAvatar.value = true;
 }
 
 async function saveProfile(): Promise<void> {
@@ -183,11 +232,22 @@ async function saveProfile(): Promise<void> {
   editError.value = '';
   editSuccess.value = '';
   isSaving.value = true;
+  let uploadedAvatarUrl: string | null = null;
 
   try {
+    const oldAvatarUrl = profile.value.avatarUrl;
+    let nextAvatarUrl = oldAvatarUrl;
+
+    if (selectedAvatarFile.value) {
+      uploadedAvatarUrl = await uploadAvatar(profile.value.uid, selectedAvatarFile.value);
+      nextAvatarUrl = uploadedAvatarUrl;
+    } else if (removeAvatar.value) {
+      nextAvatarUrl = null;
+    }
+
     const updates = {
       displayName: draftDisplayName.value,
-      avatarUrl: draftAvatarUrl.value,
+      avatarUrl: nextAvatarUrl,
       bio: draftBio.value,
     };
 
@@ -195,13 +255,31 @@ async function saveProfile(): Promise<void> {
     profile.value = {
       ...profile.value,
       displayName: updates.displayName.trim(),
-      avatarUrl: updates.avatarUrl.trim() || null,
+      avatarUrl: updates.avatarUrl,
       bio: updates.bio.trim(),
     };
     avatarFailed.value = false;
     editSuccess.value = 'Ton profil a été mis à jour.';
     isEditing.value = false;
+
+    if (oldAvatarUrl && oldAvatarUrl !== updates.avatarUrl) {
+      try {
+        await deleteAvatar(profile.value.uid, oldAvatarUrl);
+      } catch (cleanupError) {
+        console.error('Le profil est à jour, mais l’ancien avatar reste dans Supabase :', cleanupError);
+        editSuccess.value = 'Profil mis à jour. L’ancien avatar n’a pas pu être supprimé ; réessaie plus tard.';
+      }
+    }
+    clearSelectedAvatar();
+    removeAvatar.value = false;
   } catch (error) {
+    if (uploadedAvatarUrl && profile.value?.avatarUrl !== uploadedAvatarUrl) {
+      try {
+        await discardUploadedAvatar(profile.value.uid, uploadedAvatarUrl);
+      } catch (cleanupError) {
+        console.error('Impossible de nettoyer le nouvel avatar après l’échec :', cleanupError);
+      }
+    }
     console.error('Erreur lors de la modification du profil :', error);
     editError.value = error instanceof Error
       ? error.message
@@ -223,6 +301,8 @@ watch(
     editError.value = '';
     editSuccess.value = '';
     profile.value = null;
+    clearSelectedAvatar();
+    removeAvatar.value = false;
     avatarFailed.value = false;
 
     try {
@@ -298,6 +378,55 @@ watch(
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.avatar-editor {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatar-preview {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-editor-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.avatar-editor-actions input {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.remove-avatar-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  text-decoration: underline;
 }
 
 .profile-eyebrow {

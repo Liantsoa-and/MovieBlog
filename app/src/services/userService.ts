@@ -24,8 +24,8 @@ import type {
 // Nombre maximum de résultats par recherche
 const SEARCH_LIMIT = 20;
 const DISPLAY_NAME_MAX_LENGTH = 80;
-const AVATAR_URL_MAX_LENGTH = 2048;
 const BIO_MAX_LENGTH = 500;
+const SUPABASE_PUBLIC_AVATAR_URL = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/avatars\/[^?#]+$/i;
 
 // Vérifie et normalise le username
 export function normalizeUsername(username: string): string {
@@ -44,22 +44,8 @@ function normalizeAvatarUrl(avatarUrl: string | null): string | null {
     return null;
   }
 
-  if (normalizedUrl.length > AVATAR_URL_MAX_LENGTH) {
-    throw new Error('L’URL de l’avatar ne peut pas dépasser 2048 caractères.');
-  }
-
-  try {
-    const parsedUrl = new URL(normalizedUrl);
-    if (
-      parsedUrl.protocol !== 'https:'
-      || !parsedUrl.hostname
-      || parsedUrl.username
-      || parsedUrl.password
-    ) {
-      throw new Error();
-    }
-  } catch {
-    throw new Error('L’avatar doit être une URL publique valide commençant par https://.');
+  if (normalizedUrl.length > 2048 || !SUPABASE_PUBLIC_AVATAR_URL.test(normalizedUrl)) {
+    throw new Error('L’avatar doit être une URL publique valide du bucket Supabase avatars.');
   }
 
   return normalizedUrl;

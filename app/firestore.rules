@@ -15,7 +15,7 @@ service cloud.firestore {
       return avatarUrl == null
         || (avatarUrl is string
           && avatarUrl.size() <= 2048
-          && avatarUrl.matches('^https://[^/?#]+.*$'));
+          && avatarUrl.matches('^https://[a-z0-9-]+[.]supabase[.]co/storage/v1/object/public/avatars/[^?#]+$'));
     }
 
     function validBio(bio) {
