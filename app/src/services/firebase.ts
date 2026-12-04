@@ -1,6 +1,12 @@
 
+import { Capacitor } from '@capacitor/core';
 import { getApp, getApps, initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+} from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 // Configuration du projet Firebase
@@ -19,7 +25,11 @@ const app = getApps().length > 0
   : initializeApp(firebaseConfig);
 
 // Initialisation de Firebase Authentication
-export const auth = getAuth(app);
+export const auth = Capacitor.isNativePlatform()
+  ? initializeAuth(app, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+    })
+  : getAuth(app);
 
 // Initialisation de Cloud Firestore
 export const db = getFirestore(app);
