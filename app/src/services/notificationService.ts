@@ -17,6 +17,7 @@ import { auth, db } from './firebase';
 import type { AppNotification } from '@/types/notification';
 
 const PAGE_SIZE = 50;
+const BATCH_SIZE = 450;
 
 function requireUid(): string {
   const uid = auth.currentUser?.uid;
@@ -32,7 +33,6 @@ function getNotificationsRef(uid: string) {
   return collection(db, 'users', uid, 'notifications');
 }
 
-// Récupère les dernières notifications.
 export async function getNotifications(): Promise<AppNotification[]> {
   const uid = requireUid();
 
@@ -50,7 +50,6 @@ export async function getNotifications(): Promise<AppNotification[]> {
   }));
 }
 
-// Écoute les notifications en temps réel.
 export function subscribeToNotifications(
   callback: (notifications: AppNotification[]) => void,
   onError?: (error: Error) => void
@@ -66,20 +65,17 @@ export function subscribeToNotifications(
   return onSnapshot(
     notificationsQuery,
     (snapshot) => {
-      const notifications = snapshot.docs.map((item) => ({
-        id: item.id,
-        ...(item.data() as Omit<AppNotification, 'id'>),
-      }));
-
-      callback(notifications);
+      callback(
+        snapshot.docs.map((item) => ({
+          id: item.id,
+          ...(item.data() as Omit<AppNotification, 'id'>),
+        }))
+      );
     },
-    (error) => {
-      onError?.(error);
-    }
+    (error) => onError?.(error)
   );
 }
 
-// Écoute le nombre de notifications non lues.
 export function subscribeToUnreadCount(
   callback: (count: number) => void,
   onError?: (error: Error) => void
@@ -93,16 +89,11 @@ export function subscribeToUnreadCount(
 
   return onSnapshot(
     unreadQuery,
-    (snapshot) => {
-      callback(snapshot.size);
-    },
-    (error) => {
-      onError?.(error);
-    }
+    (snapshot) => callback(snapshot.size),
+    (error) => onError?.(error)
   );
 }
 
-// Marque une notification comme lue.
 export async function markNotificationAsRead(
   notificationId: string
 ): Promise<void> {
@@ -122,7 +113,6 @@ export async function markNotificationAsRead(
   });
 }
 
-// Marque toutes les notifications comme lues.
 export async function markAllNotificationsAsRead(): Promise<void> {
   const uid = requireUid();
 
@@ -137,14 +127,27 @@ export async function markAllNotificationsAsRead(): Promise<void> {
     return;
   }
 
-  const batch = writeBatch(db);
+  // Firestore limite un batch à 500 opérations.
+  // Nous utilisons 450 pour conserver une marge.
+  for (
+    let start = 0;
+    start < snapshot.docs.length;
+    start += BATCH_SIZE
+  ) {
+    const batch = writeBatch(db);
 
-  snapshot.docs.forEach((item) => {
-    batch.update(item.ref, {
-      isRead: true,
-      readAt: serverTimestamp(),
+    const currentChunk = snapshot.docs.slice(
+      start,
+      start + BATCH_SIZE
+    );
+
+    currentChunk.forEach((item) => {
+      batch.update(item.ref, {
+        isRead: true,
+        readAt: serverTimestamp(),
+      });
     });
-  });
 
-  await batch.commit();
+    await batch.commit();
+  }
 }

@@ -12,4 +12,5 @@ export interface AppNotification {
   experienceTitle?: string;
   isRead: boolean;
   createdAt: Timestamp;
+  readAt?: Timestamp;
 }
