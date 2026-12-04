@@ -14,6 +14,7 @@ import {
   startAfter,
   updateDoc,
   where,
+  writeBatch,
   type QueryDocumentSnapshot,
   type DocumentData,
 } from 'firebase/firestore';
@@ -23,6 +24,7 @@ import type { Experience, ExperienceInput } from '@/types/experience';
 
 const EXPERIENCES = 'experiences';
 const PAGE_SIZE = 10;
+const NOTIFICATION_BATCH_SIZE = 450;
 
 function validate(input: ExperienceInput): void {
   const title = input.title.trim();
@@ -49,6 +51,67 @@ function validate(input: ExperienceInput): void {
   }
 }
 
+// Notifie tous les abonnés de l'auteur d'une nouvelle expérience.
+async function notifyFollowers(
+  authorUid: string,
+  experienceId: string,
+  experienceTitle: string
+): Promise<void> {
+  const followersRef = collection(
+    db,
+    'users',
+    authorUid,
+    'followers'
+  );
+
+  const followersSnapshot = await getDocs(followersRef);
+
+  if (followersSnapshot.empty) {
+    return;
+  }
+
+  // Découpage en lots pour respecter la limite Firestore.
+  const followers = followersSnapshot.docs;
+
+  for (
+    let i = 0;
+    i < followers.length;
+    i += NOTIFICATION_BATCH_SIZE
+  ) {
+    const batch = writeBatch(db);
+
+    const currentBatch = followers.slice(
+      i,
+      i + NOTIFICATION_BATCH_SIZE
+    );
+
+    currentBatch.forEach((follower) => {
+      const followerUid = follower.id;
+
+      // L'identifiant de l'expérience garantit
+      // une seule notification par expérience et destinataire.
+      const notificationRef = doc(
+        db,
+        'users',
+        followerUid,
+        'notifications',
+        experienceId
+      );
+
+      batch.set(notificationRef, {
+        type: 'new_experience',
+        senderUid: authorUid,
+        experienceId,
+        experienceTitle,
+        isRead: false,
+        createdAt: serverTimestamp(),
+      });
+    });
+
+    await batch.commit();
+  }
+}
+
 export async function createExperience(
   input: ExperienceInput
 ): Promise<string> {
@@ -68,6 +131,22 @@ export async function createExperience(
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
+
+  // La publication est déjà enregistrée.
+  // Une erreur de notification ne doit pas faire croire
+  // à l'utilisateur que sa publication a échoué.
+  try {
+    await notifyFollowers(
+      user.uid,
+      result.id,
+      input.title.trim()
+    );
+  } catch (error) {
+    console.error(
+      'Erreur lors de la création des notifications :',
+      error
+    );
+  }
 
   return result.id;
 }
@@ -158,7 +237,6 @@ export async function getUserExperienceCount(uid: string): Promise<number> {
 
   return snapshot.data().count;
 }
-
 
 // Récupère les expériences récentes de tous les utilisateurs.
 export async function getRecentExperiences(

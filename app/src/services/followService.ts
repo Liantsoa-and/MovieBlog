@@ -48,9 +48,16 @@ export async function followUser(targetUid: string): Promise<void> {
   const followingRef = doc(db, 'users', uid, 'following', targetUid);
   const followerRef = doc(db, 'users', targetUid, 'followers', uid);
 
+  // Identifiant unique pour cette opération.
+  // Il reste identique si Firestore relance la transaction.
+  const notificationRef = doc(
+    collection(db, 'users', targetUid, 'notifications')
+  );
+
   await runTransaction(db, async (transaction) => {
     const existing = await transaction.get(followingRef);
 
+    // Ne pas créer une deuxième notification si déjà abonné.
     if (existing.exists()) {
       return;
     }
@@ -63,13 +70,23 @@ export async function followUser(targetUid: string): Promise<void> {
       throw new Error('Cet utilisateur n’existe pas.');
     }
 
+    // Création de la relation following.
     transaction.set(followingRef, {
       uid: targetUid,
       createdAt: serverTimestamp(),
     });
 
+    // Création de la relation followers.
     transaction.set(followerRef, {
       uid,
+      createdAt: serverTimestamp(),
+    });
+
+    // Notification du nouvel abonné.
+    transaction.set(notificationRef, {
+      type: 'new_follower',
+      senderUid: uid,
+      isRead: false,
       createdAt: serverTimestamp(),
     });
   });

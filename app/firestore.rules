@@ -118,6 +118,108 @@ service cloud.firestore {
 
         allow update: if false;
       }
+
+      // NOTIFICATIONS
+      match /notifications/{notificationId} {
+
+        // Seul le destinataire peut consulter ses notifications.
+        allow get, list: if signedIn()
+          && request.auth.uid == uid;
+
+        // Création des notifications.
+        allow create: if signedIn()
+          && validNotification(uid, notificationId);
+
+        // Modification limitée à la lecture.
+        allow update: if signedIn()
+          && request.auth.uid == uid
+          && resource.data.isRead == false
+          && request.resource.data.isRead == true
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly(['isRead', 'readAt'])
+          && request.resource.data.readAt is timestamp;
+
+        // Suppression désactivée pour le moment.
+        allow delete: if false;
+
+        function validNotification(recipientUid, id) {
+          return validNewFollowerNotification(recipientUid)
+            || validNewExperienceNotification(recipientUid, id);
+        }
+
+        // Notification : nouvel abonné.
+        function validNewFollowerNotification(recipientUid) {
+          return request.resource.data.type == 'new_follower'
+            && request.resource.data.keys().hasAll([
+              'type',
+              'senderUid',
+              'isRead',
+              'createdAt'
+            ])
+            && request.resource.data.keys().hasOnly([
+              'type',
+              'senderUid',
+              'isRead',
+              'createdAt'
+            ])
+            && request.resource.data.senderUid is string
+            && request.resource.data.senderUid == request.auth.uid
+            && request.resource.data.senderUid != recipientUid
+            && request.resource.data.isRead == false
+            && request.resource.data.createdAt is timestamp
+
+            // Vérifie les deux relations créées dans la transaction.
+            && existsAfter(
+              /databases/$(database)/documents/users/$(recipientUid)/followers/$(request.auth.uid)
+            )
+            && existsAfter(
+              /databases/$(database)/documents/users/$(request.auth.uid)/following/$(recipientUid)
+            );
+        }
+
+        // Notification : nouvelle expérience.
+        function validNewExperienceNotification(recipientUid, id) {
+          return request.resource.data.type == 'new_experience'
+            && request.resource.data.keys().hasAll([
+              'type',
+              'senderUid',
+              'experienceId',
+              'experienceTitle',
+              'isRead',
+              'createdAt'
+            ])
+            && request.resource.data.keys().hasOnly([
+              'type',
+              'senderUid',
+              'experienceId',
+              'experienceTitle',
+              'isRead',
+              'createdAt'
+            ])
+            && request.resource.data.senderUid == request.auth.uid
+            && request.resource.data.senderUid != recipientUid
+            && request.resource.data.experienceId == id
+            && request.resource.data.experienceTitle is string
+            && request.resource.data.isRead == false
+            && request.resource.data.createdAt is timestamp
+
+            // L'expérience doit exister et appartenir à l'expéditeur.
+            && exists(
+              /databases/$(database)/documents/experiences/$(id)
+            )
+            && get(
+              /databases/$(database)/documents/experiences/$(id)
+            ).data.authorUid == request.auth.uid
+            && get(
+              /databases/$(database)/documents/experiences/$(id)
+            ).data.title == request.resource.data.experienceTitle
+
+            // Le destinataire doit suivre l'auteur.
+            && exists(
+              /databases/$(database)/documents/users/$(recipientUid)/following/$(request.auth.uid)
+            );
+        }
+      }
     }
 
     // RÉSERVATION DES USERNAMES

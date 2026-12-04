@@ -9,6 +9,7 @@ import SearchPage from '@/views/SearchPage.vue';
 import ProfilePage from '@/views/ProfilePage.vue';
 import PublishPage from '@/views/PublishPage.vue';
 import FollowListPage from '@/views/FollowListPage.vue';
+import NotificationsPage from '@/views/NotificationsPage.vue';
 
 import { auth } from '@/services/firebase';
 
@@ -65,6 +66,15 @@ const routes: RouteRecordRaw[] = [
     path: '/publish',
     name: 'Publish',
     component: PublishPage,
+  },
+  {
+    path: '/notifications',
+    name: 'Notifications',
+    component: NotificationsPage,
+    beforeEnter: async () => {
+      await auth.authStateReady();
+      return auth.currentUser ? true : { name: 'Login' };
+    },
   },
 ];
 
