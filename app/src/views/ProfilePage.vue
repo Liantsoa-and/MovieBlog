@@ -194,10 +194,30 @@
                 :key="experience.id"
                 class="experience-item"
               >
-                <h3>
-                  {{ experience.title }}
-                  <span>{{ experience.rating }}/5 ★</span>
-                </h3>
+                <div class="experience-movie">
+                  <div class="experience-poster">
+                    <img
+                      v-if="
+                        experience.posterUrl &&
+                        !failedPosterIds.includes(experience.id)
+                      "
+                      :src="experience.posterUrl"
+                      :alt="`Affiche de ${experience.title}`"
+                      loading="lazy"
+                      @error="handlePosterError(experience.id)"
+                    />
+
+                    <span v-else aria-hidden="true">🎬</span>
+                  </div>
+
+                  <div class="experience-movie-details">
+                    <h3>{{ experience.title }}</h3>
+
+                    <span class="experience-rating">
+                      {{ experience.rating }}/5 ★
+                    </span>
+                  </div>
+                </div>
 
                 <p>{{ experience.content }}</p>
 
@@ -314,6 +334,16 @@ const editError = ref('');
 const editSuccess = ref('');
 
 const experiences = ref<Experience[]>([]);
+const failedPosterIds = ref<string[]>([]);
+
+function handlePosterError(experienceId: string): void {
+  if (!failedPosterIds.value.includes(experienceId)) {
+    failedPosterIds.value = [
+      ...failedPosterIds.value,
+      experienceId,
+    ];
+  }
+}
 const experiencesLoading = ref(false);
 const experiencesLoadingMore = ref(false);
 const experiencesHasMore = ref(false);
@@ -1040,5 +1070,65 @@ watch(
 
 .error-message {
   color: #ffb4b4;
+}
+.experience-item {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.experience-movie {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.experience-poster {
+  display: grid;
+  width: 76px;
+  height: 112px;
+  flex: 0 0 76px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+  font-size: 28px;
+}
+
+.experience-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.experience-movie-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.experience-movie-details h3 {
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.experience-rating {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.experience-item > p {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
 }
 </style>

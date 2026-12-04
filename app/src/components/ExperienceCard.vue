@@ -26,8 +26,18 @@
     </div>
 
     <div class="movie-info">
-      <div class="movie-placeholder" aria-hidden="true">
-        🎬
+      <div class="movie-poster">
+        <img
+          v-if="posterUrl && !posterFailed"
+          :src="posterUrl"
+          :alt="`Affiche de ${movie}`"
+          loading="lazy"
+          @error="posterFailed = true"
+        />
+
+        <div v-else class="movie-placeholder" aria-hidden="true">
+          🎬
+        </div>
       </div>
 
       <div class="movie-details">
@@ -55,6 +65,7 @@ const props = defineProps<{
   avatar: string | null;
   date: string;
   movie: string;
+  posterUrl?: string | null;
   rating: number;
   description: string;
 }>();
@@ -64,6 +75,7 @@ defineEmits<{
 }>();
 
 const avatarFailed = ref(false);
+const posterFailed = ref(false);
 
 const authorInitial = computed(() =>
   props.author.trim().charAt(0).toLocaleUpperCase() || '?'
@@ -73,6 +85,13 @@ watch(
   () => props.avatar,
   () => {
     avatarFailed.value = false;
+  }
+);
+
+watch(
+  () => props.posterUrl,
+  () => {
+    posterFailed.value = false;
   }
 );
 </script>
@@ -149,14 +168,27 @@ watch(
   margin-bottom: 18px;
 }
 
-.movie-placeholder {
-  display: grid;
+.movie-poster {
   width: 80px;
   height: 110px;
   flex-shrink: 0;
-  place-items: center;
+  overflow: hidden;
   border-radius: 10px;
   background: #292929;
+}
+
+.movie-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.movie-placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
   font-size: 32px;
 }
 
@@ -165,6 +197,7 @@ watch(
   flex-direction: column;
   justify-content: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .movie-details h2 {

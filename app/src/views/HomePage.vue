@@ -33,6 +33,7 @@
             :avatar="experience.avatar"
             :date="experience.date"
             :movie="experience.movie"
+            :poster-url="experience.posterUrl"
             :rating="experience.rating"
             :description="experience.description"
             @open-profile="openProfile(experience.username)"
@@ -87,6 +88,7 @@ interface FeedExperience {
   avatar: string | null;
   date: string;
   movie: string;
+  posterUrl: string | null;
   rating: number;
   description: string;
 }
@@ -140,6 +142,7 @@ function mapExperience(
     avatar: profile?.avatarUrl ?? null,
     date: formatDate(experience.createdAt),
     movie: experience.title,
+    posterUrl: experience.posterUrl ?? null,
     rating: experience.rating,
     description: experience.content,
   };
