@@ -41,16 +41,11 @@
                 class="movie-result"
                 @click="selectMovie(movie)"
               >
-                <img
-                  v-if="movie.posterUrl"
+                <MoviePoster
                   :src="movie.posterUrl"
-                  :alt="`Affiche de ${movie.title}`"
-                  class="result-poster"
+                  :title="movie.title"
+                  size="search"
                 />
-
-                <div v-else class="result-poster poster-placeholder">
-                  🎬
-                </div>
 
                 <div class="result-info">
                   <strong>{{ movie.title }}</strong>
@@ -83,16 +78,11 @@
 
           <!-- Film sélectionné -->
           <div v-if="selectedMovie" class="selected-movie">
-            <img
-              v-if="selectedMovie.posterUrl"
+            <MoviePoster
               :src="selectedMovie.posterUrl"
-              :alt="`Affiche de ${selectedMovie.title}`"
-              class="selected-poster"
+              :title="selectedMovie.title"
+              size="selected"
             />
-
-            <div v-else class="selected-poster poster-placeholder">
-              🎬
-            </div>
 
             <div class="selected-info">
               <span class="selected-label">Film sélectionné</span>
@@ -185,6 +175,7 @@ import { useRouter } from 'vue-router';
 import { IonPage, IonContent } from '@ionic/vue';
 
 import BottomNavigation from '@/components/layout/BottomNavigation.vue';
+import MoviePoster from '@/components/common/MoviePoster.vue';
 import { createExperience } from '@/services/experienceService';
 import { searchMovies } from '@/services/movieService';
 import type { MovieSearchResult } from '@/services/movieService';
@@ -452,22 +443,6 @@ onBeforeUnmount(() => {
   border-bottom: none;
 }
 
-.result-poster {
-  flex: 0 0 54px;
-  width: 54px;
-  height: 78px;
-  object-fit: cover;
-  border-radius: 6px;
-}
-
-.poster-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-background);
-  font-size: 25px;
-}
-
 .result-info {
   display: flex;
   flex-direction: column;
@@ -503,14 +478,6 @@ onBeforeUnmount(() => {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 14px;
-}
-
-.selected-poster {
-  flex: 0 0 85px;
-  width: 85px;
-  height: 125px;
-  object-fit: cover;
-  border-radius: 9px;
 }
 
 .selected-info {

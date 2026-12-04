@@ -8,23 +8,31 @@
           <p>Bienvenue dans votre univers cinéma.</p>
         </header>
 
-        <div v-if="isLoading" class="feed-state">
+        <div v-if="isLoading" class="feed-state" role="status" aria-live="polite">
           Chargement des expériences...
         </div>
 
-        <div v-else-if="errorMessage" class="feed-state error-message">
+        <div
+          v-else-if="errorMessage"
+          class="feed-state error-message"
+          role="alert"
+        >
           <p>{{ errorMessage }}</p>
           <button type="button" @click="loadFeed">
             Réessayer
           </button>
         </div>
 
-        <div v-else-if="experiences.length === 0" class="feed-state">
+        <div v-else-if="experiences.length === 0" class="feed-state" role="status">
           <h2>Aucune expérience pour le moment</h2>
           <p>Sois le premier à partager ton avis sur un film !</p>
         </div>
 
-        <section v-else class="experience-list">
+        <section
+          v-else
+          class="experience-list"
+          aria-label="Fil des expériences"
+        >
           <ExperienceCard
             v-for="experience in experiences"
             :key="experience.id"
@@ -39,7 +47,7 @@
             @open-profile="openProfile(experience.username)"
           />
 
-          <div v-if="isLoadingMore" class="feed-state">
+          <div v-if="isLoadingMore" class="feed-state" role="status">
             Chargement...
           </div>
 

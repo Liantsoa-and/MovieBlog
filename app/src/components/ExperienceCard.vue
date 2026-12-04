@@ -26,19 +26,7 @@
     </div>
 
     <div class="movie-info">
-      <div class="movie-poster">
-        <img
-          v-if="posterUrl && !posterFailed"
-          :src="posterUrl"
-          :alt="`Affiche de ${movie}`"
-          loading="lazy"
-          @error="posterFailed = true"
-        />
-
-        <div v-else class="movie-placeholder" aria-hidden="true">
-          🎬
-        </div>
-      </div>
+      <MoviePoster :src="posterUrl" :title="movie" size="feed" />
 
       <div class="movie-details">
         <h2>{{ movie }}</h2>
@@ -58,6 +46,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import MoviePoster from '@/components/common/MoviePoster.vue';
 
 const props = defineProps<{
   author: string;
@@ -75,7 +64,6 @@ defineEmits<{
 }>();
 
 const avatarFailed = ref(false);
-const posterFailed = ref(false);
 
 const authorInitial = computed(() =>
   props.author.trim().charAt(0).toLocaleUpperCase() || '?'
@@ -88,18 +76,13 @@ watch(
   }
 );
 
-watch(
-  () => props.posterUrl,
-  () => {
-    posterFailed.value = false;
-  }
-);
 </script>
 
 <style scoped>
 .experience-card {
-  background: linear-gradient(145deg, #202020, #171717);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: 16px;
   margin-bottom: 5px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -131,9 +114,9 @@ watch(
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
-  border: 2px solid rgba(229, 9, 20, 0.65);
-  background: #303030;
-  color: white;
+  border: 2px solid var(--color-primary);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
   font-size: 17px;
   font-weight: 700;
 }
@@ -153,12 +136,12 @@ watch(
 .author-details h3 {
   font-size: 14px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text);
 }
 
 .author-details span {
   font-size: 12px;
-  color: #888888;
+  color: var(--color-text-secondary);
 }
 
 .movie-info {
@@ -166,30 +149,6 @@ watch(
   align-items: center;
   gap: 16px;
   margin-bottom: 18px;
-}
-
-.movie-poster {
-  width: 80px;
-  height: 110px;
-  flex-shrink: 0;
-  overflow: hidden;
-  border-radius: 10px;
-  background: #292929;
-}
-
-.movie-poster img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.movie-placeholder {
-  display: grid;
-  width: 100%;
-  height: 100%;
-  place-items: center;
-  font-size: 32px;
 }
 
 .movie-details {
@@ -203,7 +162,7 @@ watch(
 .movie-details h2 {
   font-size: 19px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text);
 }
 
 .movie-rating {
@@ -226,13 +185,13 @@ watch(
 
 .experience-content {
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--color-border);
 }
 
 .experience-content p {
   font-size: 14px;
   line-height: 1.7;
-  color: #c4c4c4;
+  color: var(--color-text-secondary);
   white-space: pre-wrap;
 }
 </style>

@@ -69,99 +69,24 @@
             </p>
           </header>
 
-          <form
+          <ProfileEditForm
             v-if="isOwner && isEditing"
-            class="edit-profile-form"
-            @submit.prevent="saveProfile"
-          >
-            <h2>Modifier mon profil</h2>
-
-            <label for="display-name">Nom affiché</label>
-            <input
-              id="display-name"
-              v-model="draftDisplayName"
-              type="text"
-              maxlength="80"
-              autocomplete="name"
-              required
-            />
-
-            <label for="bio">Bio</label>
-            <textarea
-              id="bio"
-              v-model="draftBio"
-              rows="4"
-              maxlength="500"
-              placeholder="Présente-toi en quelques mots..."
-            />
-            <p class="field-hint">
-              500 caractères maximum. Ce texte sera visible sur ton profil public.
-            </p>
-
-            <label for="avatar-file">Photo de profil</label>
-            <div class="avatar-editor">
-              <div class="avatar-preview" aria-label="Aperçu de l’avatar">
-                <img
-                  v-if="avatarPreviewUrl"
-                  :src="avatarPreviewUrl"
-                  alt="Aperçu de la photo sélectionnée"
-                />
-                <img
-                  v-else-if="profile.avatarUrl && !avatarFailed && !removeAvatar"
-                  :src="profile.avatarUrl"
-                  :alt="`Avatar actuel de ${profile.displayName}`"
-                />
-                <span v-else aria-hidden="true">{{ avatarInitial }}</span>
-              </div>
-
-              <div class="avatar-editor-actions">
-                <input
-                  id="avatar-file"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  :disabled="isSaving"
-                  @change="handleAvatarSelection"
-                />
-
-                <button
-                  v-if="profile.avatarUrl || selectedAvatarFile"
-                  class="remove-avatar-button"
-                  type="button"
-                  :disabled="isSaving"
-                  @click="markAvatarForRemoval"
-                >
-                  Retirer la photo
-                </button>
-              </div>
-            </div>
-
-            <p class="field-hint">
-              JPEG, PNG ou WebP, 5 Mo maximum. Laisse la sélection vide pour garder l’avatar actuel.
-            </p>
-
-            <p v-if="editError" class="form-message error-message" role="alert">
-              {{ editError }}
-            </p>
-
-            <p v-if="editSuccess" class="form-message success-message" role="status">
-              {{ editSuccess }}
-            </p>
-
-            <div class="form-actions">
-              <button
-                class="cancel-button"
-                type="button"
-                :disabled="isSaving"
-                @click="cancelEdit"
-              >
-                Annuler
-              </button>
-
-              <button class="save-button" type="submit" :disabled="isSaving">
-                {{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}
-              </button>
-            </div>
-          </form>
+            v-model:display-name="draftDisplayName"
+            v-model:bio="draftBio"
+            :avatar-url="profile.avatarUrl"
+            :avatar-preview-url="avatarPreviewUrl"
+            :avatar-initial="avatarInitial"
+            :avatar-failed="avatarFailed"
+            :remove-avatar="removeAvatar"
+            :has-selected-avatar="Boolean(selectedAvatarFile)"
+            :is-saving="isSaving"
+            :error="editError"
+            :success="editSuccess"
+            @avatar-selected="handleAvatarSelection"
+            @remove-avatar="markAvatarForRemoval"
+            @submit="saveProfile"
+            @cancel="cancelEdit"
+          />
 
           <section class="profile-experiences" aria-labelledby="experiences-title">
             <h2 id="experiences-title">Expériences</h2>
@@ -189,61 +114,20 @@
             </p>
 
             <template v-else-if="experiences.length">
-              <article
+              <ExperienceItem
                 v-for="experience in experiences"
                 :key="experience.id"
-                class="experience-item"
-              >
-                <div class="experience-movie">
-                  <div class="experience-poster">
-                    <img
-                      v-if="
-                        experience.posterUrl &&
-                        !failedPosterIds.includes(experience.id)
-                      "
-                      :src="experience.posterUrl"
-                      :alt="`Affiche de ${experience.title}`"
-                      loading="lazy"
-                      @error="handlePosterError(experience.id)"
-                    />
-
-                    <span v-else aria-hidden="true">🎬</span>
-                  </div>
-
-                  <div class="experience-movie-details">
-                    <h3>{{ experience.title }}</h3>
-
-                    <span class="experience-rating">
-                      {{ experience.rating }}/5 ★
-                    </span>
-                  </div>
-                </div>
-
-                <p>{{ experience.content }}</p>
-
-                <div v-if="isOwner" class="experience-actions">
-                  <button
-                    type="button"
-                    :disabled="experienceBusy"
-                    @click="editExperience(
-                      experience.id,
-                      experience.title,
-                      experience.content,
-                      experience.rating
-                    )"
-                  >
-                    Modifier
-                  </button>
-
-                  <button
-                    type="button"
-                    :disabled="experienceBusy"
-                    @click="removeExperience(experience.id)"
-                  >
-                    Supprimer
-                  </button>
-                </div>
-              </article>
+                :experience="experience"
+                :is-owner="isOwner"
+                :is-busy="experienceBusy"
+                @edit="editExperience(
+                  $event.id,
+                  $event.title,
+                  $event.content,
+                  $event.rating
+                )"
+                @remove="removeExperience"
+              />
 
               <button
                 v-if="experiencesHasMore"
@@ -274,7 +158,9 @@ import { computed, ref, watch } from 'vue';
 import { IonContent, IonPage } from '@ionic/vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import ExperienceItem from '@/components/experience/ExperienceItem.vue';
 import BottomNavigation from '@/components/layout/BottomNavigation.vue';
+import ProfileEditForm from '@/components/profile/ProfileEditForm.vue';
 import { useAuth } from '@/composables/useAuth';
 
 import {
@@ -334,16 +220,6 @@ const editError = ref('');
 const editSuccess = ref('');
 
 const experiences = ref<Experience[]>([]);
-const failedPosterIds = ref<string[]>([]);
-
-function handlePosterError(experienceId: string): void {
-  if (!failedPosterIds.value.includes(experienceId)) {
-    failedPosterIds.value = [
-      ...failedPosterIds.value,
-      experienceId,
-    ];
-  }
-}
 const experiencesLoading = ref(false);
 const experiencesLoadingMore = ref(false);
 const experiencesHasMore = ref(false);
@@ -578,10 +454,7 @@ function clearSelectedAvatar(): void {
   selectedAvatarFile.value = null;
 }
 
-function handleAvatarSelection(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-
+function handleAvatarSelection(file: File | null): void {
   clearSelectedAvatar();
 
   if (!file) return;
@@ -811,55 +684,6 @@ watch(
   object-fit: cover;
 }
 
-.avatar-editor {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.avatar-preview {
-  display: grid;
-  width: 72px;
-  height: 72px;
-  flex: 0 0 72px;
-  place-items: center;
-  overflow: hidden;
-  border: 2px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-background);
-  color: var(--color-text);
-  font-size: 28px;
-  font-weight: 700;
-}
-
-.avatar-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.avatar-editor-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 9px;
-  min-width: 0;
-}
-
-.avatar-editor-actions input {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.remove-avatar-button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-secondary);
-  text-decoration: underline;
-}
-
 .profile-eyebrow {
   margin-top: 18px;
   color: var(--color-primary);
@@ -906,8 +730,7 @@ watch(
   cursor: pointer;
 }
 
-.edit-profile-button:hover,
-.cancel-button:hover {
+.edit-profile-button:hover {
   background: var(--color-surface-hover);
 }
 
@@ -920,93 +743,12 @@ watch(
   opacity: 0.65;
 }
 
-.edit-profile-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 24px;
-  padding: 18px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-}
-
-.edit-profile-form h2 {
-  margin-bottom: 4px;
-  color: var(--color-text);
-  font-size: 18px;
-}
-
-.edit-profile-form label {
-  margin-top: 6px;
-  color: var(--color-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.edit-profile-form input,
-.edit-profile-form textarea {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
-  background: var(--color-background);
-  color: var(--color-text);
-  font-size: 14px;
-}
-
-.edit-profile-form textarea {
-  resize: vertical;
-  font: inherit;
-  line-height: 1.5;
-}
-
-.edit-profile-form input:focus {
-  border-color: var(--color-primary);
-}
-
-.field-hint {
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.form-message {
-  font-size: 13px;
-}
-
 .success-message {
   color: #80d49b;
 }
 
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.form-actions button {
-  padding: 10px 14px;
-  border: 0;
-  border-radius: 9px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.form-actions button:disabled {
-  cursor: wait;
-  opacity: 0.65;
-}
-
-.cancel-button {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-
-.save-button {
-  background: var(--color-primary);
-  color: white;
+.form-message {
+  font-size: 13px;
 }
 
 .profile-experiences {
@@ -1070,65 +812,5 @@ watch(
 
 .error-message {
   color: #ffb4b4;
-}
-.experience-item {
-  margin-top: 14px;
-  padding: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-}
-
-.experience-movie {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.experience-poster {
-  display: grid;
-  width: 76px;
-  height: 112px;
-  flex: 0 0 76px;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--color-background);
-  color: var(--color-text-secondary);
-  font-size: 28px;
-}
-
-.experience-poster img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.experience-movie-details {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.experience-movie-details h3 {
-  color: var(--color-text);
-  font-size: 16px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.experience-rating {
-  color: var(--color-primary);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.experience-item > p {
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  line-height: 1.5;
-  white-space: pre-wrap;
 }
 </style>
