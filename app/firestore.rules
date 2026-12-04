@@ -33,7 +33,37 @@ service cloud.firestore {
         && data.content.size() <= 10000
         && data.rating is int
         && data.rating >= 1
-        && data.rating <= 5;
+        && data.rating <= 5
+
+        // Métadonnées TMDB facultatives.
+        && (!('tmdbId' in data)
+          || (data.tmdbId is int && data.tmdbId > 0))
+        && (!('originalTitle' in data)
+          || (data.originalTitle is string && data.originalTitle.size() <= 200))
+        && (!('overview' in data)
+          || (data.overview is string && data.overview.size() <= 5000))
+        && (!('releaseDate' in data)
+          || (data.releaseDate is string && data.releaseDate.size() <= 20))
+        && (!('posterPath' in data)
+          || data.posterPath == null
+          || (data.posterPath is string && data.posterPath.size() <= 500))
+        && (!('backdropPath' in data)
+          || data.backdropPath == null
+          || (data.backdropPath is string && data.backdropPath.size() <= 500))
+        && (!('posterUrl' in data)
+          || data.posterUrl == null
+          || (data.posterUrl is string && data.posterUrl.size() <= 2048))
+        && (!('backdropUrl' in data)
+          || data.backdropUrl == null
+          || (data.backdropUrl is string && data.backdropUrl.size() <= 2048))
+        && (!('genreIds' in data)
+          || (data.genreIds is list && data.genreIds.size() <= 30))
+        && (!('originalLanguage' in data)
+          || (data.originalLanguage is string && data.originalLanguage.size() <= 10))
+        && (!('voteAverage' in data)
+          || (data.voteAverage is number
+            && data.voteAverage >= 0
+            && data.voteAverage <= 10));
     }
 
     // PROFILS UTILISATEURS
@@ -248,6 +278,17 @@ service cloud.firestore {
           'title',
           'content',
           'rating',
+          'tmdbId',
+          'originalTitle',
+          'overview',
+          'releaseDate',
+          'posterPath',
+          'backdropPath',
+          'posterUrl',
+          'backdropUrl',
+          'genreIds',
+          'originalLanguage',
+          'voteAverage',
           'createdAt',
           'updatedAt'
         ])
@@ -260,7 +301,23 @@ service cloud.firestore {
         && resource.data.authorUid == request.auth.uid
         && request.resource.data.authorUid == resource.data.authorUid
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['title', 'content', 'rating', 'updatedAt'])
+          .hasOnly([
+            'title',
+            'content',
+            'rating',
+            'tmdbId',
+            'originalTitle',
+            'overview',
+            'releaseDate',
+            'posterPath',
+            'backdropPath',
+            'posterUrl',
+            'backdropUrl',
+            'genreIds',
+            'originalLanguage',
+            'voteAverage',
+            'updatedAt'
+          ])
         && validExperience(request.resource.data)
         && request.resource.data.updatedAt is timestamp;
 

@@ -49,6 +49,44 @@ function validate(input: ExperienceInput): void {
   if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) {
     throw new Error('La note doit être comprise entre 1 et 5.');
   }
+
+  if (
+    input.tmdbId !== undefined &&
+    (!Number.isInteger(input.tmdbId) || input.tmdbId <= 0)
+  ) {
+    throw new Error('Identifiant du film invalide.');
+  }
+}
+
+// Extrait uniquement les métadonnées réellement fournies.
+function getMovieMetadata(input: ExperienceInput) {
+  return {
+    ...(input.tmdbId !== undefined && { tmdbId: input.tmdbId }),
+    ...(input.originalTitle !== undefined && {
+      originalTitle: input.originalTitle,
+    }),
+    ...(input.overview !== undefined && { overview: input.overview }),
+    ...(input.releaseDate !== undefined && {
+      releaseDate: input.releaseDate,
+    }),
+    ...(input.posterPath !== undefined && {
+      posterPath: input.posterPath,
+    }),
+    ...(input.backdropPath !== undefined && {
+      backdropPath: input.backdropPath,
+    }),
+    ...(input.posterUrl !== undefined && { posterUrl: input.posterUrl }),
+    ...(input.backdropUrl !== undefined && {
+      backdropUrl: input.backdropUrl,
+    }),
+    ...(input.genreIds !== undefined && { genreIds: input.genreIds }),
+    ...(input.originalLanguage !== undefined && {
+      originalLanguage: input.originalLanguage,
+    }),
+    ...(input.voteAverage !== undefined && {
+      voteAverage: input.voteAverage,
+    }),
+  };
 }
 
 // Notifie tous les abonnés de l'auteur d'une nouvelle expérience.
@@ -70,7 +108,6 @@ async function notifyFollowers(
     return;
   }
 
-  // Découpage en lots pour respecter la limite Firestore.
   const followers = followersSnapshot.docs;
 
   for (
@@ -88,8 +125,6 @@ async function notifyFollowers(
     currentBatch.forEach((follower) => {
       const followerUid = follower.id;
 
-      // L'identifiant de l'expérience garantit
-      // une seule notification par expérience et destinataire.
       const notificationRef = doc(
         db,
         'users',
@@ -128,6 +163,7 @@ export async function createExperience(
     title: input.title.trim(),
     content: input.content.trim(),
     rating: input.rating,
+    ...getMovieMetadata(input),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -174,6 +210,7 @@ export async function updateExperience(
     title: input.title.trim(),
     content: input.content.trim(),
     rating: input.rating,
+    ...getMovieMetadata(input),
     updatedAt: serverTimestamp(),
   });
 }

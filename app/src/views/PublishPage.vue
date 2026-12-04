@@ -3,23 +3,113 @@
   <ion-page>
     <ion-content :fullscreen="true" class="publish-content">
       <div class="publish-container">
-
         <header class="publish-header">
           <h1>Nouvelle expérience</h1>
           <p>Partage ton ressenti après avoir regardé un film.</p>
         </header>
 
         <form class="publish-form" @submit.prevent="publish">
+          <!-- Recherche du film -->
+          <div class="form-group movie-search-group">
+            <label for="movie">Rechercher un film</label>
 
-          <!-- Sélection du film -->
-          <div class="form-group">
-            <label for="movie">Film</label>
             <input
               id="movie"
-              v-model="title"
+              v-model="searchTerm"
               type="text"
+              autocomplete="off"
               placeholder="Ex : Interstellar"
+              :disabled="saving"
             />
+
+            <p v-if="searching" class="search-message">
+              Recherche des films...
+            </p>
+
+            <p v-else-if="searchError" class="search-error" role="alert">
+              {{ searchError }}
+            </p>
+
+            <div
+              v-else-if="searchResults.length > 0 && !selectedMovie"
+              class="movie-results"
+            >
+              <button
+                v-for="movie in searchResults"
+                :key="movie.id"
+                type="button"
+                class="movie-result"
+                @click="selectMovie(movie)"
+              >
+                <img
+                  v-if="movie.posterUrl"
+                  :src="movie.posterUrl"
+                  :alt="`Affiche de ${movie.title}`"
+                  class="result-poster"
+                />
+
+                <div v-else class="result-poster poster-placeholder">
+                  🎬
+                </div>
+
+                <div class="result-info">
+                  <strong>{{ movie.title }}</strong>
+
+                  <span v-if="movie.releaseDate">
+                    {{ movie.releaseDate.substring(0, 4) }}
+                  </span>
+
+                  <p v-if="movie.overview">
+                    {{ movie.overview }}
+                  </p>
+                </div>
+              </button>
+            </div>
+
+            <p
+              v-else-if="showNoResults"
+              class="search-message"
+            >
+              Aucun film trouvé. Essaie un autre titre.
+            </p>
+
+            <p
+              v-if="!selectedMovie && searchTerm.trim().length >= 2"
+              class="search-hint"
+            >
+              Sélectionne un film dans les résultats pour continuer.
+            </p>
+          </div>
+
+          <!-- Film sélectionné -->
+          <div v-if="selectedMovie" class="selected-movie">
+            <img
+              v-if="selectedMovie.posterUrl"
+              :src="selectedMovie.posterUrl"
+              :alt="`Affiche de ${selectedMovie.title}`"
+              class="selected-poster"
+            />
+
+            <div v-else class="selected-poster poster-placeholder">
+              🎬
+            </div>
+
+            <div class="selected-info">
+              <span class="selected-label">Film sélectionné</span>
+              <strong>{{ selectedMovie.title }}</strong>
+
+              <span v-if="selectedMovie.releaseDate">
+                {{ selectedMovie.releaseDate.substring(0, 4) }}
+              </span>
+
+              <button
+                type="button"
+                class="change-movie-button"
+                @click="clearSelection"
+              >
+                Changer de film
+              </button>
+            </div>
           </div>
 
           <!-- Note -->
@@ -27,17 +117,18 @@
             <label>Ta note</label>
 
             <div class="rating-container">
-              <span
+              <button
                 v-for="star in 5"
                 :key="star"
+                type="button"
                 class="rating-star"
                 :class="{ selected: star <= rating }"
-                role="button"
-                tabindex="0"
+                :aria-label="`Donner ${star} sur 5`"
+                :aria-pressed="rating === star"
                 @click="rating = star"
               >
                 ★
-              </span>
+              </button>
 
               <span class="rating-value">
                 {{ rating }}/5
@@ -48,39 +139,38 @@
           <!-- Description -->
           <div class="form-group">
             <label for="description">Ton expérience</label>
+
             <textarea
               id="description"
               v-model="content"
               rows="6"
+              maxlength="10000"
               placeholder="Qu'as-tu pensé de ce film ? Raconte ton expérience..."
+              :disabled="saving"
             ></textarea>
+
+            <span class="character-count">
+              {{ content.length }}/10000
+            </span>
           </div>
 
-          <!-- Image -->
-          <div class="form-group">
-            <label>Ajouter une photo (facultatif)</label>
+          <!-- Messages -->
+          <p v-if="error" class="form-error" role="alert">
+            {{ error }}
+          </p>
 
-            <label for="experience-image" class="image-upload">
-              <span class="upload-icon">＋</span>
-              <strong>Ajouter une image</strong>
-              <span>Choisis une photo depuis ton téléphone</span>
-            </label>
-
-            <input
-              id="experience-image"
-              type="file"
-              accept="image/*"
-              hidden
-            />
-          </div>
+          <p v-if="success" class="form-success" role="status">
+            {{ success }}
+          </p>
 
           <!-- Publication -->
-          <p v-if="error" role="alert">{{ error }}</p>
-          <p v-if="success" role="status">{{ success }}</p>
-          <button type="submit" class="publish-button" :disabled="saving">
+          <button
+            type="submit"
+            class="publish-button"
+            :disabled="saving || !selectedMovie || rating === 0 || !content.trim()"
+          >
             {{ saving ? 'Publication...' : 'Publier mon expérience' }}
           </button>
-
         </form>
       </div>
     </ion-content>
@@ -90,34 +180,167 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
-import { createExperience } from '@/services/experienceService';
 import { IonPage, IonContent } from '@ionic/vue';
+
 import BottomNavigation from '@/components/layout/BottomNavigation.vue';
+import { createExperience } from '@/services/experienceService';
+import { searchMovies } from '@/services/movieService';
+import type { MovieSearchResult } from '@/services/movieService';
+
+const router = useRouter();
+
+const searchTerm = ref('');
+const searchResults = ref<MovieSearchResult[]>([]);
+const selectedMovie = ref<MovieSearchResult | null>(null);
 
 const rating = ref(0);
-const title = ref('');
 const content = ref('');
+
+const searching = ref(false);
+const searchError = ref('');
 const error = ref('');
 const success = ref('');
 const saving = ref(false);
-const router = useRouter();
+const showNoResults = ref(false);
+
+let searchTimeout: ReturnType<typeof setTimeout> | undefined;
+let searchRequestId = 0;
+
+watch(searchTerm, (value) => {
+  // Une nouvelle saisie invalide la sélection précédente.
+  if (selectedMovie.value && value.trim() !== selectedMovie.value.title) {
+    selectedMovie.value = null;
+  }
+
+  if (searchTimeout) {
+    clearTimeout(searchTimeout);
+  }
+
+  const query = value.trim();
+  const requestId = ++searchRequestId;
+
+  searchResults.value = [];
+  searchError.value = '';
+  showNoResults.value = false;
+
+  if (query.length < 2) {
+    searching.value = false;
+    return;
+  }
+
+  searching.value = true;
+
+  // Temporisation pour éviter une requête à chaque caractère.
+  searchTimeout = setTimeout(async () => {
+    try {
+      const results = await searchMovies(query);
+
+      if (requestId !== searchRequestId) {
+        return;
+      }
+
+      searchResults.value = results;
+      showNoResults.value = results.length === 0;
+    } catch (cause) {
+      if (requestId !== searchRequestId) {
+        return;
+      }
+
+      searchError.value =
+        cause instanceof Error
+          ? cause.message
+          : 'La recherche des films a échoué.';
+    } finally {
+      if (requestId === searchRequestId) {
+        searching.value = false;
+      }
+    }
+  }, 350);
+});
+
+function selectMovie(movie: MovieSearchResult): void {
+  selectedMovie.value = movie;
+  searchTerm.value = movie.title;
+  searchResults.value = [];
+  searchError.value = '';
+  showNoResults.value = false;
+}
+
+function clearSelection(): void {
+  selectedMovie.value = null;
+  searchTerm.value = '';
+  searchResults.value = [];
+  searchError.value = '';
+  showNoResults.value = false;
+}
 
 async function publish(): Promise<void> {
-  if (saving.value) return;
+  if (saving.value) {
+    return;
+  }
+
   error.value = '';
+  success.value = '';
+
+  if (!selectedMovie.value) {
+    error.value = 'Sélectionne un film dans les résultats.';
+    return;
+  }
+
+  if (rating.value < 1 || rating.value > 5) {
+    error.value = 'Attribue une note à ce film.';
+    return;
+  }
+
+  if (!content.value.trim()) {
+    error.value = 'Raconte ton expérience avant de publier.';
+    return;
+  }
+
   saving.value = true;
+
   try {
-    await createExperience({ title: title.value, content: content.value, rating: rating.value });
+    const movie = selectedMovie.value;
+
+    await createExperience({
+      title: movie.title,
+      content: content.value,
+      rating: rating.value,
+
+      tmdbId: movie.id,
+      originalTitle: movie.originalTitle,
+      overview: movie.overview,
+      releaseDate: movie.releaseDate,
+      posterPath: movie.posterPath,
+      backdropPath: movie.backdropPath,
+      posterUrl: movie.posterUrl,
+      backdropUrl: movie.backdropUrl,
+      genreIds: movie.genreIds,
+      originalLanguage: movie.originalLanguage,
+      voteAverage: movie.voteAverage,
+    });
+
     success.value = 'Ton expérience a été publiée.';
     await router.push('/profile');
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'La publication a échoué.';
+    error.value =
+      cause instanceof Error
+        ? cause.message
+        : 'La publication a échoué.';
   } finally {
     saving.value = false;
   }
 }
+
+onBeforeUnmount(() => {
+  if (searchTimeout) {
+    clearTimeout(searchTimeout);
+  }
+
+  searchRequestId++;
+});
 </script>
 
 <style scoped>
@@ -129,7 +352,6 @@ async function publish(): Promise<void> {
   padding: 30px 18px 110px;
 }
 
-/* En-tête */
 .publish-header {
   margin-bottom: 30px;
 }
@@ -146,7 +368,6 @@ async function publish(): Promise<void> {
   color: var(--color-text-secondary);
 }
 
-/* Formulaire */
 .publish-form {
   display: flex;
   flex-direction: column;
@@ -157,6 +378,7 @@ async function publish(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .form-group > label {
@@ -165,7 +387,6 @@ async function publish(): Promise<void> {
   color: var(--color-text);
 }
 
-/* Champs */
 .form-group input[type="text"],
 .form-group textarea {
   width: 100%;
@@ -187,7 +408,147 @@ async function publish(): Promise<void> {
   line-height: 1.6;
 }
 
-/* Étoiles */
+.movie-search-group {
+  position: relative;
+}
+
+.search-message,
+.search-hint {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.search-error,
+.form-error {
+  font-size: 13px;
+  color: #dc4545;
+}
+
+.movie-results {
+  display: flex;
+  flex-direction: column;
+  max-height: 360px;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.movie-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.movie-result:last-child {
+  border-bottom: none;
+}
+
+.result-poster {
+  flex: 0 0 54px;
+  width: 54px;
+  height: 78px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.poster-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-background);
+  font-size: 25px;
+}
+
+.result-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.result-info strong {
+  font-size: 14px;
+}
+
+.result-info > span {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.result-info p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.selected-movie {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.selected-poster {
+  flex: 0 0 85px;
+  width: 85px;
+  height: 125px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.selected-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.selected-label {
+  font-size: 11px;
+  color: var(--color-primary);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.selected-info strong {
+  color: var(--color-text);
+  font-size: 16px;
+}
+
+.selected-info > span:not(.selected-label) {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.change-movie-button {
+  margin-top: 5px;
+  padding: 7px 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .rating-container {
   display: flex;
   align-items: center;
@@ -195,6 +556,9 @@ async function publish(): Promise<void> {
 }
 
 .rating-star {
+  padding: 0;
+  border: none;
+  background: transparent;
   font-size: 32px;
   color: var(--color-border);
   cursor: pointer;
@@ -211,38 +575,17 @@ async function publish(): Promise<void> {
   color: var(--color-text-secondary);
 }
 
-/* Image */
-.image-upload {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 145px;
-  padding: 20px;
-  background: var(--color-surface);
-  border: 1px dashed var(--color-border);
-  border-radius: 14px;
-  cursor: pointer;
-  text-align: center;
+.character-count {
+  align-self: flex-end;
+  font-size: 11px;
+  color: var(--color-text-muted);
 }
 
-.upload-icon {
-  font-size: 30px;
-  color: var(--color-primary);
+.form-success {
+  font-size: 13px;
+  color: #269b65;
 }
 
-.image-upload strong {
-  font-size: 14px;
-  color: var(--color-text);
-}
-
-.image-upload span:last-child {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-
-/* Bouton */
 .publish-button {
   width: 100%;
   padding: 15px;
@@ -256,7 +599,12 @@ async function publish(): Promise<void> {
   transition: background 0.2s ease;
 }
 
-.publish-button:hover {
+.publish-button:hover:not(:disabled) {
   background: var(--color-primary-hover);
+}
+
+.publish-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 </style>
