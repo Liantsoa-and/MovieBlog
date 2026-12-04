@@ -38,18 +38,48 @@
       <span class="nav-icon">♙</span>
       <span class="nav-label">Profil</span>
     </RouterLink>
+
+    <button
+      type="button"
+      class="nav-item nav-logout-button"
+      :disabled="isLoggingOut"
+      @click="handleLogout"
+    >
+      <span class="nav-icon">⎋</span>
+      <span class="nav-label">{{ isLoggingOut ? '...' : 'Quitter' }}</span>
+    </button>
   </nav>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { onAuthStateChanged } from 'firebase/auth';
 
+import { useAuth } from '@/composables/useAuth';
 import { auth } from '@/services/firebase';
 import { subscribeToUnreadCount } from '@/services/notificationService';
 
+const router = useRouter();
+const { logout } = useAuth();
+
 const unreadCount = ref(0);
+const isLoggingOut = ref(false);
+
+async function handleLogout(): Promise<void> {
+  if (isLoggingOut.value) return;
+
+  isLoggingOut.value = true;
+
+  try {
+    await logout();
+    await router.replace('/login');
+  } catch (error) {
+    console.error('Erreur lors de la déconnexion :', error);
+  } finally {
+    isLoggingOut.value = false;
+  }
+}
 
 let unsubscribeNotifications: (() => void) | null = null;
 let unsubscribeAuth: (() => void) | null = null;
@@ -191,6 +221,14 @@ onUnmounted(() => {
   border-radius: var(--radius-full);
 
   box-shadow: 0 4px 15px rgba(229, 9, 20, 0.4);
+}
+
+.nav-logout-button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
 }
 
 .nav-label {
