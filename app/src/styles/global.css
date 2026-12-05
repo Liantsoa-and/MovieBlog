@@ -1,12 +1,7 @@
-
-/* Réinitialisation des styles */
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
 }
 
-/* Configuration générale */
 html,
 body,
 #app {
@@ -14,41 +9,100 @@ body,
   min-height: 100%;
 }
 
+html {
+  background: var(--color-background);
+}
+
 body {
-  font-family: var(--font-family);
-  background-color: var(--color-background);
+  margin: 0;
+  background: var(--color-background);
   color: var(--color-text);
-  line-height: 1.5;
+  font-family: var(--font-family);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Images */
-img {
-  display: block;
-  max-width: 100%;
+button,
+input,
+textarea,
+select {
+  font: inherit;
 }
 
-/* Liens */
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 a {
   color: inherit;
   text-decoration: none;
 }
 
-/* Boutons */
-button {
-  font-family: inherit;
-  cursor: pointer;
+img {
+  display: block;
+  max-width: 100%;
 }
 
-/* Champs de saisie */
-input,
-textarea,
-select {
-  font-family: inherit;
-  outline: none;
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
 }
 
-/* Conteneur principal */
-#app {
-  min-height: 100vh;
-  background-color: var(--color-background);
+ion-app,
+ion-content {
+  --background: var(--color-background);
+  --color: var(--color-text);
+  font-family: var(--font-family);
+}
+
+ion-content::part(background) {
+  background: var(--color-background);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1,
+h2,
+.movie-details h2,
+.experience-movie-details h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.error-message,
+.form-error,
+.search-error {
+  color: var(--color-danger) !important;
+}
+
+.success-message,
+.form-success {
+  color: var(--color-success) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

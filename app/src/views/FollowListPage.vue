@@ -194,20 +194,22 @@ watch(
 }
 
 .follow-container {
-  max-width: 620px;
+  max-width: 720px;
   min-height: 100%;
   margin: 0 auto;
-  padding: 24px 18px 110px;
+  padding: 36px 22px 130px;
 }
 
 .follow-header {
   margin-bottom: 24px;
-  text-align: center;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(244, 241, 237, 0.1);
+  text-align: left;
 }
 
 .back-button {
   display: block;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
   padding: 8px 0;
   border: 0;
   background: transparent;
@@ -219,12 +221,12 @@ watch(
 
 .follow-header h1 {
   color: var(--color-text);
-  font-size: 23px;
-  font-weight: 700;
+  font-size: clamp(31px, 6vw, 40px);
+  font-weight: 800;
 }
 
 .follow-header p {
-  margin-top: 6px;
+  margin-top: 5px;
   color: var(--color-text-secondary);
   font-size: 14px;
 }
@@ -232,17 +234,17 @@ watch(
 .follow-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .user-item {
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 14px;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  gap: 15px;
+  padding: 14px 15px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   text-align: left;
   cursor: pointer;
@@ -250,6 +252,7 @@ watch(
 
 .user-item:hover {
   background: var(--color-surface-hover);
+  border-color: rgba(196, 61, 79, 0.38);
 }
 
 .user-avatar {
@@ -260,7 +263,7 @@ watch(
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--color-background);
+  background: var(--color-surface-hover);
   color: var(--color-text);
   font-size: 20px;
   font-weight: 700;
@@ -304,6 +307,9 @@ watch(
   align-items: center;
   gap: 10px;
   padding: 45px 15px;
+  border: 1px solid rgba(244, 241, 237, 0.1);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   color: var(--color-text-secondary);
   text-align: center;
 }
@@ -314,6 +320,8 @@ watch(
 }
 
 .error-message {
-  color: #ffb4b4;
+  color: var(--color-danger);
 }
+
+@media (max-width: 520px) { .follow-container { padding: 30px 16px 124px; } }
 </style>

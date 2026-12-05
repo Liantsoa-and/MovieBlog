@@ -52,10 +52,10 @@ defineEmits<{
 
 <style scoped>
 .experience-item {
-  margin-top: 14px;
-  padding: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  margin-top: 16px;
+  padding: 20px;
+  border: 1px solid rgba(244, 241, 237, 0.08);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
@@ -81,10 +81,14 @@ defineEmits<{
 }
 
 .experience-rating {
-  color: var(--color-primary);
+  color: var(--color-gold);
   font-size: 14px;
   font-weight: 700;
 }
+
+.experience-actions { display: flex; gap: 10px; margin-top: 14px; }
+.experience-actions button { padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-full); background: transparent; color: var(--color-text-secondary); font-size: 12px; }
+.experience-actions button:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-text); }
 
 .experience-item > p {
   color: var(--color-text-secondary);

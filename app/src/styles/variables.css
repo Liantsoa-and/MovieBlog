@@ -1,39 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
-  /* Couleurs principales */
-  --color-primary: #e50914;
-  --color-primary-hover: #b80710;
+  color-scheme: dark;
 
-  /* Arrière-plans */
-  --color-background: #121212;
-  --color-surface: #1e1e1e;
-  --color-surface-hover: #292929;
+  --color-background: #111114;
+  --color-surface: #1d1d23;
+  --color-surface-hover: #28282f;
+  --color-text: #f4f1ed;
+  --color-text-secondary: #aaa8aa;
+  --color-text-muted: #77757a;
+  --color-primary: #c43d4f;
+  --color-primary-hover: #dc5262;
+  --color-gold: #e6b85c;
+  --color-border: #34343a;
+  --color-success: #8dbb9a;
+  --color-danger: #f08c91;
 
-  /* Textes */
-  --color-text: #ffffff;
-  --color-text-secondary: #a1a1aa;
-  --color-text-muted: #71717a;
+  --font-family: 'Inter', 'Helvetica Neue', sans-serif;
+  --font-display: 'Manrope', 'Helvetica Neue', sans-serif;
 
-  /* Bordures */
-  --color-border: #333333;
-
-  /* Espacements */
   --spacing-xs: 4px;
   --spacing-sm: 8px;
   --spacing-md: 16px;
   --spacing-lg: 24px;
   --spacing-xl: 32px;
 
-  /* Arrondis */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 8px;
+  --radius-md: 13px;
+  --radius-lg: 18px;
   --radius-full: 999px;
 
-  /* Typographie */
-  --font-family: Arial, Helvetica, sans-serif;
+  --navbar-height: 72px;
+  --bottom-nav-height: 72px;
 
-  /* Navigation */
-  --navbar-height: 64px;
-  --bottom-nav-height: 64px;
+  --ion-color-primary: #c43d4f;
+  --ion-color-primary-rgb: 196, 61, 79;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #ac3645;
+  --ion-color-primary-tint: #ca5060;
 }

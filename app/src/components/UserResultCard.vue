@@ -50,14 +50,14 @@ defineProps<{
   margin-bottom: 10px;
 
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-
-  transition: background 0.2s ease;
+  border: 1px solid rgba(244, 241, 237, 0.09);
+  border-radius: var(--radius-md);
+  transition: border-color 0.18s ease, background 0.18s ease;
 }
 
 .user-result-card:hover {
   background: var(--color-surface-hover);
+  border-color: rgba(196, 61, 79, 0.4);
 }
 
 .user-info {
@@ -71,7 +71,7 @@ defineProps<{
   height: 48px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid rgba(229, 9, 20, 0.4);
+  border: 1px solid rgba(196, 61, 79, 0.4);
 }
 
 .avatar-placeholder {

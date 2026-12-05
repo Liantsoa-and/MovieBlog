@@ -3,14 +3,11 @@
     <ion-content class="register-content">
       <div class="register-container">
 
-        <div class="logo">
-          <h1>MovieBlog</h1>
-          <p>Rejoignez notre communauté cinéma</p>
-        </div>
-
         <div class="register-form">
-          <h2>Créer un compte</h2>
-          <p class="subtitle">Bienvenue dans l'univers MovieBlog !</p>
+          <div class="brand-lockup"><span class="brand-mark" aria-hidden="true">M</span><span>MovieBlog</span></div>
+          <p class="form-kicker">Prends place</p>
+          <h1>Le générique commence ici.</h1>
+          <p class="subtitle">Rejoins les cinéphiles qui aiment raconter ce qu’un film leur fait.</p>
 
           <ion-item>
             <ion-input type="email" label="Adresse e-mail" label-placement="floating" v-model="email"
@@ -161,69 +158,74 @@ const handleRegister = async () => {
 
 <style scoped>
 .error-message {
-  color: #ff6b6b;
+  color: var(--color-danger);
   margin: 12px 4px;
   font-size: 14px;
 }
 
 .register-content {
-  --background: #121212;
+  --background: #111114;
+  --background: radial-gradient(ellipse at 18% 10%, rgba(196, 61, 79, 0.13), transparent 35%), #111114;
 }
 
 .register-container {
-  max-width: 450px;
+  display: flex;
+  min-height: 100%;
+  max-width: 1040px;
+  align-items: center;
   margin: auto;
-  padding: 35px 24px;
+  padding: 42px 30px;
 }
 
-.logo {
-  text-align: center;
-  margin-bottom: 35px;
+.register-form {
+  width: min(100%, 470px);
+  margin-right: auto;
+  padding: clamp(27px, 5vw, 43px);
+  border: 1px solid rgba(244, 241, 237, 0.12);
+  border-radius: 23px;
+  background: rgba(29, 29, 35, 0.94);
+  box-shadow: 0 25px 75px rgba(0, 0, 0, 0.28);
 }
 
-.logo h1 {
-  color: #e50914;
-  font-size: 32px;
-  font-weight: bold;
-}
-
-.logo p,
-.subtitle {
-  color: #aaaaaa;
-}
-
-.register-form h2 {
-  color: white;
-  font-size: 26px;
-}
-
+.brand-lockup { display: flex; align-items: center; gap: 11px; margin-bottom: 30px; color: var(--color-text-secondary); font-size: 13px; font-weight: 600; }
+.brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid rgba(196, 61, 79, 0.7); border-radius: 11px 11px 11px 2px; color: var(--color-primary-hover); font-family: var(--font-display); font-size: 22px; }
+.form-kicker { margin-bottom: 8px; color: var(--color-primary-hover); font-size: 13px; }
+.register-form h1 { max-width: 360px; margin-bottom: 9px; color: var(--color-text); font-size: 36px; line-height: 1.08; }
+.subtitle { margin-bottom: 23px; color: var(--color-text-secondary); font-size: 14px; line-height: 1.6; }
 .register-form ion-item {
-  --background: #222222;
-  --color: white;
-  --border-color: #444444;
-  margin-bottom: 16px;
-  border-radius: 8px;
+  --background: #151519;
+  --color: var(--color-text);
+  --border-color: var(--color-border);
+  --highlight-color-focused: var(--color-primary);
+  margin: 0 0 11px;
+  border: 1px solid rgba(244, 241, 237, 0.08);
+  border-radius: var(--radius-sm);
 }
 
 .register-form ion-item ion-button {
-  --color: #aaaaaa;
+  --color: var(--color-text-secondary);
   margin-top: 12px;
 }
 
 .register-button {
-  --background: #e50914;
-  margin-top: 25px;
-  height: 48px;
+  --background: var(--color-primary);
+  --color: #ffffff;
+  --border-radius: 11px;
+  margin-top: 18px;
+  height: 50px;
+  font-weight: 700;
 }
 
 .login-text {
   text-align: center;
-  color: #aaaaaa;
+  color: var(--color-text-secondary);
   margin-top: 25px;
 }
 
 .login-text a {
-  color: #e50914;
+  color: var(--color-primary-hover);
   text-decoration: none;
 }
+
+@media (max-width: 640px) { .register-container { padding: 22px 17px; } .register-form { margin: auto; padding: 27px 22px; } .register-form h1 { font-size: 33px; } }
 </style>

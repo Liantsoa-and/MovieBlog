@@ -649,18 +649,18 @@ watch(
 }
 
 .profile-container {
-  max-width: 620px;
+  max-width: 760px;
   min-height: 100%;
   margin: 0 auto;
-  padding: 32px 18px 110px;
+  padding: 36px 22px 130px;
 }
 
 .profile-header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 12px 0 30px;
-  border-bottom: 1px solid var(--color-border);
+  padding: 14px 0 30px;
+  border-bottom: 1px solid rgba(244, 241, 237, 0.1);
   text-align: center;
 }
 
@@ -670,7 +670,7 @@ watch(
   height: 108px;
   place-items: center;
   overflow: hidden;
-  border: 3px solid var(--color-primary);
+  border: 2px solid rgba(196, 61, 79, 0.68);
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-text);
@@ -686,18 +686,17 @@ watch(
 
 .profile-eyebrow {
   margin-top: 18px;
-  color: var(--color-primary);
+  color: var(--color-primary-hover);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .profile-header h1 {
-  margin-top: 16px;
+  margin-top: 13px;
   color: var(--color-text);
-  font-size: 24px;
-  font-weight: 700;
+  font-size: clamp(34px, 6vw, 46px);
+  line-height: 1.08;
 }
 
 .profile-eyebrow + h1 {
@@ -722,7 +721,7 @@ watch(
   margin-top: 20px;
   padding: 10px 18px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-full);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 14px;
@@ -744,7 +743,7 @@ watch(
 }
 
 .success-message {
-  color: #80d49b;
+  color: var(--color-success);
 }
 
 .form-message {
@@ -752,22 +751,21 @@ watch(
 }
 
 .profile-experiences {
-  margin-top: 28px;
+  margin-top: 30px;
 }
 
 .profile-experiences h2 {
   color: var(--color-text);
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 29px;
 }
 
 .profile-stats {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 10px;
-  margin-bottom: 18px;
+  justify-content: flex-start;
+  gap: 8px 18px;
+  margin-top: 11px;
+  margin-bottom: 20px;
   color: var(--color-text-secondary);
   font-size: 13px;
 }
@@ -776,7 +774,7 @@ watch(
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-primary);
+  color: var(--color-primary-hover);
   font-size: 13px;
   cursor: pointer;
 }
@@ -786,7 +784,10 @@ watch(
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 42px 18px;
+  padding: 52px 24px;
+  border: 1px solid rgba(244, 241, 237, 0.1);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   color: var(--color-text-secondary);
   text-align: center;
 }
@@ -811,6 +812,8 @@ watch(
 }
 
 .error-message {
-  color: #ffb4b4;
+  color: var(--color-danger);
 }
+
+@media (max-width: 520px) { .profile-container { padding: 29px 16px 124px; } }
 </style>

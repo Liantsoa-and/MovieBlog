@@ -123,11 +123,11 @@ function handleAvatarSelection(event: Event): void {
 .edit-profile-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
   margin-top: 24px;
-  padding: 18px;
+  padding: 22px;
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
@@ -149,8 +149,8 @@ function handleAvatarSelection(event: Event): void {
   width: 100%;
   padding: 12px;
   border: 1px solid var(--color-border);
-  border-radius: 9px;
-  background: var(--color-background);
+  border-radius: var(--radius-sm);
+  background: #151519;
   color: var(--color-text);
   font-size: 14px;
 }
@@ -161,8 +161,10 @@ function handleAvatarSelection(event: Event): void {
   line-height: 1.5;
 }
 
-.edit-profile-form input:focus {
+.edit-profile-form input:focus,
+.edit-profile-form textarea:focus {
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(196, 61, 79, 0.14);
 }
 
 .avatar-editor {
@@ -178,7 +180,7 @@ function handleAvatarSelection(event: Event): void {
   flex: 0 0 72px;
   place-items: center;
   overflow: hidden;
-  border: 2px solid var(--color-border);
+  border: 1px solid var(--color-border);
   border-radius: 50%;
   background: var(--color-background);
   color: var(--color-text);
@@ -225,11 +227,11 @@ function handleAvatarSelection(event: Event): void {
 }
 
 .error-message {
-  color: #ffb4b4;
+  color: var(--color-danger);
 }
 
 .success-message {
-  color: #80d49b;
+  color: var(--color-success);
 }
 
 .form-actions {
@@ -242,7 +244,7 @@ function handleAvatarSelection(event: Event): void {
 .form-actions button {
   padding: 10px 14px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-full);
   font-size: 14px;
   font-weight: 600;
 }
@@ -263,6 +265,6 @@ function handleAvatarSelection(event: Event): void {
 
 .save-button {
   background: var(--color-primary);
-  color: white;
+  color: #ffffff;
 }
 </style>

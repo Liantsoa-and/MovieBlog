@@ -164,16 +164,21 @@ onBeforeUnmount(() => {
 }
 
 .search-container {
-    padding: 24px 18px 110px;
+    max-width: 760px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 34px 22px 130px;
 }
 
 .search-header {
-    margin-bottom: 28px;
+    margin-bottom: 32px;
 }
 
 .search-header h1 {
-    font-size: 27px;
-    font-weight: 700;
+    margin-bottom: 5px;
+    font-size: clamp(32px, 6vw, 43px);
+    font-weight: 800;
+    line-height: 1.08;
     color: var(--color-text);
 }
 
@@ -187,11 +192,15 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 16px;
+    min-height: 58px;
+    padding: 12px 17px;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 14px;
+    border: 1px solid rgba(244, 241, 237, 0.16);
+    border-radius: var(--radius-md);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
+
+.search-box:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(196, 61, 79, 0.14); }
 
 .search-icon {
     font-size: 24px;
@@ -213,10 +222,11 @@ onBeforeUnmount(() => {
 
 .results-title {
     margin-top: 28px;
-    margin-bottom: 16px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--color-text-secondary);
+    margin-bottom: 13px;
+    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
 }
 
 .search-hint {
@@ -225,12 +235,15 @@ onBeforeUnmount(() => {
 }
 
 .error-message {
-    color: var(--ion-color-danger);
+    color: var(--color-danger);
 }
 
 .empty-results {
     text-align: center;
-    padding: 45px 20px;
+    padding: 54px 24px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
 }
 
 .empty-results span {
@@ -262,4 +275,6 @@ onBeforeUnmount(() => {
 .clear-button:hover {
     color: var(--color-text);
 }
+
+@media (max-width: 520px) { .search-container { padding: 29px 16px 124px; } }
 </style>

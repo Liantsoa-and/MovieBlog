@@ -44,9 +44,11 @@ watch(
   flex: 0 0 auto;
   place-items: center;
   overflow: hidden;
-  border-radius: 8px;
-  background: var(--color-background);
+  border: 1px solid rgba(244, 241, 237, 0.14);
+  border-radius: 6px;
+  background: #29292f;
   color: var(--color-text-secondary);
+  box-shadow: 0 8px 17px rgba(0, 0, 0, 0.2);
 }
 
 .movie-poster img {
@@ -61,14 +63,14 @@ watch(
 }
 
 .movie-poster--feed {
-  width: 80px;
-  height: 110px;
-  border-radius: var(--radius-md);
+  width: 88px;
+  height: 126px;
+  border-radius: 6px;
 }
 
 .movie-poster--profile {
-  width: 76px;
-  height: 112px;
+  width: 80px;
+  height: 118px;
 }
 
 .movie-poster--search {
@@ -83,8 +85,8 @@ watch(
 }
 
 .movie-poster--selected {
-  width: 85px;
-  height: 125px;
-  border-radius: 9px;
+  width: 96px;
+  height: 140px;
+  border-radius: 6px;
 }
 </style>

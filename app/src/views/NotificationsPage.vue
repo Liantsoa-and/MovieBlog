@@ -273,20 +273,24 @@ onUnmounted(() => {
 }
 
 .notifications-container {
-  max-width: 650px;
+  max-width: 760px;
   min-height: 100%;
   margin: 0 auto;
-  padding: 24px 15px 110px;
+  padding: 34px 22px 130px;
   color: var(--color-text);
 }
 
 .notifications-header {
-  margin-bottom: 25px;
+  margin-bottom: 30px;
+  padding-bottom: 23px;
+  border-bottom: 1px solid rgba(244, 241, 237, 0.1);
 }
 
 .notifications-header h1 {
-  font-size: 25px;
+  margin-bottom: 5px;
+  font-size: clamp(32px, 6vw, 43px);
   font-weight: 800;
+  line-height: 1.1;
 }
 
 .notifications-header p {
@@ -299,9 +303,9 @@ onUnmounted(() => {
   margin-top: 15px;
   padding: 9px 14px;
   border: 1px solid var(--color-border);
-  border-radius: 9px;
+  border-radius: var(--radius-full);
   background: var(--color-surface);
-  color: var(--color-primary);
+  color: var(--color-text);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -314,25 +318,27 @@ onUnmounted(() => {
 .notification-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 }
 
 .notification-item {
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 12px;
-  padding: 13px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  gap: 15px;
+  padding: 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   text-align: left;
   cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
+.notification-item:hover { background: var(--color-surface-hover); }
 
 .notification-item.unread {
   background: var(--color-surface-hover);
-  border-color: var(--color-primary);
+  border-color: rgba(196, 61, 79, 0.4);
 }
 
 .notification-avatar {
@@ -391,7 +397,10 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 45px 15px;
+  padding: 56px 24px;
+  border: 1px solid rgba(244, 241, 237, 0.1);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   color: var(--color-text-secondary);
   font-size: 14px;
   text-align: center;
@@ -405,9 +414,9 @@ onUnmounted(() => {
 .notification-state button {
   padding: 10px 18px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-full);
   background: var(--color-primary);
-  color: white;
+  color: #ffffff;
   font-weight: 600;
 }
 
@@ -416,6 +425,8 @@ onUnmounted(() => {
 }
 
 .error-message {
-  color: #ff8b8b;
+  color: var(--color-danger);
 }
+
+@media (max-width: 520px) { .notifications-container { padding: 30px 16px 124px; } }
 </style>

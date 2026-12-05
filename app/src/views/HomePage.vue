@@ -4,8 +4,9 @@
     <ion-content :fullscreen="true" class="home-content">
       <main class="home-container">
         <header class="home-header">
-          <h1>MovieBlog</h1>
-          <p>Bienvenue dans votre univers cinéma.</p>
+          <div class="home-brand"><span class="brand-mark" aria-hidden="true">M</span><span>MovieBlog</span></div>
+          <h1>Les films ne s’arrêtent pas au générique.</h1>
+          <p>Découvre les histoires que la communauté emporte avec elle.</p>
         </header>
 
         <div v-if="isLoading" class="feed-state" role="status" aria-live="polite">
@@ -239,37 +240,49 @@ onMounted(() => {
 }
 
 .home-container {
-  max-width: 650px;
+  max-width: 720px;
   min-height: 100%;
   margin: 0 auto;
-  padding: 20px 15px 110px;
+  padding: 30px 22px 128px;
   color: var(--color-text);
 }
 
 .home-header {
-  margin-bottom: 24px;
+  margin-bottom: 25px;
+  padding-bottom: 21px;
+  border-bottom: 1px solid rgba(244, 241, 237, 0.1);
 }
 
+.home-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 23px; color: var(--color-text-secondary); font-size: 13px; font-weight: 700; letter-spacing: 0.01em; }
+.brand-mark { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; background: var(--color-primary); color: #fff; font-family: var(--font-display); font-size: 18px; font-weight: 800; box-shadow: 0 5px 14px rgba(196, 61, 79, 0.26); }
 .home-header h1 {
-  font-size: 27px;
+  max-width: 530px;
+  margin-bottom: 8px;
+  font-size: clamp(30px, 6.3vw, 44px);
   font-weight: 800;
+  line-height: 1.12;
   color: var(--color-text);
 }
 
 .home-header p {
   margin-top: 6px;
+  max-width: 480px;
   font-size: 14px;
+  line-height: 1.6;
   color: var(--color-text-secondary);
 }
 
 .experience-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .feed-state {
-  padding: 35px 15px;
+  padding: 52px 23px;
+  border: 1px solid rgba(244, 241, 237, 0.09);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   text-align: center;
   color: var(--color-text-secondary);
   font-size: 14px;
@@ -285,19 +298,25 @@ onMounted(() => {
 .load-more-button {
   margin-top: 15px;
   padding: 11px 20px;
-  border: 0;
-  border-radius: 9px;
+  border: 1px solid rgba(244, 241, 237, 0.14);
+  border-radius: var(--radius-full);
   background: var(--color-primary);
-  color: white;
+  color: #fff;
   font-weight: 600;
 }
 
 .load-more-button {
   width: 100%;
   cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
 }
 
+.load-more-button:hover { background: var(--color-primary-hover); }
+.load-more-button:active { transform: scale(0.99); }
+
 .error-message {
-  color: #ff8b8b;
+  color: var(--color-danger);
 }
+
+@media (max-width: 520px) { .home-container { padding: 28px 16px 124px; } .home-brand { margin-bottom: 21px; } }
 </style>

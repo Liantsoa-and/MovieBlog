@@ -80,12 +80,12 @@ watch(
 
 <style scoped>
 .experience-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  position: relative;
+  padding: 20px 22px 22px;
+  border: 1px solid rgba(244, 241, 237, 0.08);
   border-radius: var(--radius-lg);
-  padding: 16px;
-  margin-bottom: 5px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  background: var(--color-surface);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
 }
 
 .experience-header {
@@ -114,7 +114,7 @@ watch(
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
-  border: 2px solid var(--color-primary);
+  border: 1px solid rgba(196, 61, 79, 0.5);
   background: var(--color-surface-hover);
   color: var(--color-text);
   font-size: 17px;
@@ -135,7 +135,7 @@ watch(
 
 .author-details h3 {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text);
 }
 
@@ -147,8 +147,8 @@ watch(
 .movie-info {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 19px;
+  margin-bottom: 20px;
 }
 
 .movie-details {
@@ -160,9 +160,10 @@ watch(
 }
 
 .movie-details h2 {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.15;
   color: var(--color-text);
+  font-weight: 800;
 }
 
 .movie-rating {
@@ -173,25 +174,34 @@ watch(
 }
 
 .movie-rating span {
-  color: #f5bd45;
+  color: var(--color-gold);
   font-size: 18px;
 }
 
 .movie-rating strong {
-  color: #f5bd45;
+  color: var(--color-gold);
   font-size: 14px;
   font-weight: 700;
 }
 
 .experience-content {
-  padding-top: 14px;
-  border-top: 1px solid var(--color-border);
+  padding: 2px 0 0 99px;
 }
 
 .experience-content p {
+  margin: 0;
+  color: #d5d2cf;
   font-size: 14px;
-  line-height: 1.7;
-  color: var(--color-text-secondary);
+  line-height: 1.75;
   white-space: pre-wrap;
+}
+
+@media (max-width: 480px) {
+  .experience-card { padding: 16px 15px 18px; }
+  .experience-header { margin-bottom: 15px; }
+  .movie-info { align-items: flex-start; gap: 14px; margin-bottom: 15px; }
+  .movie-details { padding-top: 5px; }
+  .experience-content { padding-left: 0; }
+  .movie-details h2 { font-size: 21px; }
 }
 </style>
