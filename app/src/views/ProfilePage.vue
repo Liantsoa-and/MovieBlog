@@ -614,7 +614,7 @@ watch(
           ]);
         }
 
-        if (!routeUsername && loadedProfile) {
+        if (route.path === '/profile' && !routeUsername && loadedProfile) {
           void router.replace({
             name: 'Profile',
             params: {

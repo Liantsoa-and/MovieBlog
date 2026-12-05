@@ -59,7 +59,7 @@ function isPathActive(path: string): boolean {
 
 function navigateTo(path: string): void {
   if (route.path !== path) {
-    void router.replace(path);
+    void router.push(path);
   }
 }
 
